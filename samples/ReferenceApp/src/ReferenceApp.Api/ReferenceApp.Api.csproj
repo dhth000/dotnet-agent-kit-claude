@@ -1,8 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <UserSecretsId>referenceapp-api-dev</UserSecretsId>
-    <ContainerRepository>referenceapp-api</ContainerRepository>
   </PropertyGroup>
+  <!-- <snippet:sdk-container-properties> -->
+  <!-- dotnet publish /t:PublishContainer builds an image without a Dockerfile. -->
+  <PropertyGroup>
+    <ContainerRepository>referenceapp-api</ContainerRepository>
+    <!-- Ubuntu chiseled: no shell or package manager, non-root user by default. -->
+    <ContainerFamily>noble-chiseled</ContainerFamily>
+  </PropertyGroup>
+  <ItemGroup>
+    <ContainerPort Include="8080" Type="tcp" />
+  </ItemGroup>
+  <!-- </snippet:sdk-container-properties> -->
   <ItemGroup>
     <ProjectReference Include="..\ReferenceApp.Application\ReferenceApp.Application.csproj" />
     <ProjectReference Include="..\ReferenceApp.Infrastructure\ReferenceApp.Infrastructure.csproj" />

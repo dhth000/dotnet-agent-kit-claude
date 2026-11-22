@@ -1,0 +1,14 @@
+skill: dotnet-devops
+should_trigger:
+  - "Write a production Dockerfile for the API that runs as non-root"
+  - "Add an Azure Pipelines YAML that builds, tests with coverage and publishes results"
+  - "Our CI agent has no Docker daemon but we need an image"
+  - "How do we run EF migrations during deployment from the pipeline?"
+  - "Create a docker compose file with PostgreSQL, Redis and RabbitMQ for local dev"
+should_not_trigger:
+  - prompt: "Enable CPM and TreatWarningsAsErrors"
+    expected: dotnet-build-setup
+  - prompt: "Write the migration that adds a column to Orders"
+    expected: efcore
+  - prompt: "Write integration tests that use a PostgreSQL container"
+    expected: integration-testing
