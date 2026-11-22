@@ -1,0 +1,14 @@
+skill: dotnet-build-setup
+should_trigger:
+  - "Convert this solution to Central Package Management"
+  - "I get NU1008 after adding Directory.Packages.props, how do I fix it?"
+  - "Make the CI build fail on analyzer warnings but keep local builds relaxed"
+  - "Pin the .NET SDK version for the repo and the pipeline"
+  - "dotnet format --verify-no-changes fails in the pipeline, what should I do?"
+should_not_trigger:
+  - prompt: "Write a multi-stage Dockerfile for the API"
+    expected: dotnet-devops
+  - prompt: "Fix the VSTHRD002 warning in OrderService by making the call async"
+    expected: csharp
+  - prompt: "Create a new xUnit v3 test project for the domain"
+    expected: dotnet-testing

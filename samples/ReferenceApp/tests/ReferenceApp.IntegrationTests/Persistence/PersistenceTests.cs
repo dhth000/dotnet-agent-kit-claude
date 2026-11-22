@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ReferenceApp.Application.Orders;
 using ReferenceApp.Domain.Orders;
+using ReferenceApp.Infrastructure.Idempotency;
 using ReferenceApp.Infrastructure.Persistence;
 using ReferenceApp.IntegrationTests.Infrastructure;
 
@@ -83,6 +84,23 @@ public sealed class PersistenceTests(TestEnvironment environment) : IntegrationT
         page1.Items.Count.ShouldBe(3);
         page2.Items.Count.ShouldBe(2);
         page1.Items.Select(o => o.Id).Intersect(page2.Items.Select(o => o.Id)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]
+    public async Task PurgeExpired_RemovesOnlyExpiredIdempotencyKeys(DatabaseProvider provider)
+    {
+        var app = await StartAsync(provider);
+        using var client = Writer(app);
+        await PostOrderAsync(client, ValidRequest(), "old-key");
+        app.Clock.Advance(TimeSpan.FromHours(25));
+        await PostOrderAsync(client, ValidRequest(), "new-key");
+
+        // Advancing a FakeTimeProvider also fires the hosted service's PeriodicTimer, so the purge may already
+        // have run; calling it again must be harmless.
+        await app.Services.GetRequiredService<IdempotencyCleanupService>().PurgeExpiredAsync(Ct);
+
+        (await WithDbAsync(app, db => db.IdempotencyRecords.CountAsync(Ct))).ShouldBe(1);
     }
 
     private static Order NewOrder(ReferenceAppFactory app) =>

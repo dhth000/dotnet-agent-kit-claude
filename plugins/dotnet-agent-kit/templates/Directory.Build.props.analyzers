@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    dotnet-agent-kit suggested analyzer baseline (mirrors samples/ReferenceApp/Directory.Build.props).
+    Merge by hand into your Directory.Build.props; the installer never overwrites build files.
+    Also add to Directory.Packages.props (CPM):
+      <GlobalPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- GitHub Actions sets CI=true, Azure Pipelines sets TF_BUILD=True -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true' Or '$(TF_BUILD)' == 'True'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

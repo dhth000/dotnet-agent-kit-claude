@@ -1,0 +1,14 @@
+skill: clean-architecture
+should_trigger:
+  - "Where should the interface for the payment gateway live, and who implements it?"
+  - "Add a 'refund order' use case across the layers of this solution"
+  - "Is it OK for the Domain project to reference EF Core for the [Key] attribute?"
+  - "Should I add a generic repository over the DbContext?"
+  - "Do we need aggregates and domain events for the product catalog admin screens?"
+should_not_trigger:
+  - prompt: "Configure ProblemDetails for validation errors in the API"
+    expected: aspnetcore-webapi
+  - prompt: "Why is this LINQ query generating N+1 SQL?"
+    expected: efcore
+  - prompt: "Add TreatWarningsAsErrors only on CI builds"
+    expected: dotnet-build-setup

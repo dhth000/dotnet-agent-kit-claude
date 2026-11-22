@@ -1,0 +1,45 @@
+# dotnet-agent-kit suggested .editorconfig (mirrors samples/ReferenceApp/.editorconfig).
+# Merge by hand; keep your repository's existing style settings where they differ.
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+
+[*.{csproj,props,targets,json,yml,yaml,xml}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:error
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+csharp_prefer_braces = true:warning
+dotnet_sort_system_directives_first = true
+
+# Async + threading: these are bugs, not style
+dotnet_diagnostic.VSTHRD002.severity = error
+dotnet_diagnostic.VSTHRD100.severity = error
+dotnet_diagnostic.VSTHRD103.severity = warning
+dotnet_diagnostic.VSTHRD111.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1849.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+# Security
+dotnet_diagnostic.CA2100.severity = warning
+dotnet_diagnostic.CA5359.severity = error
+dotnet_diagnostic.EF1002.severity = error
+
+# Application (not a reusable library)
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1515.severity = none
+
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.VSTHRD200.severity = none

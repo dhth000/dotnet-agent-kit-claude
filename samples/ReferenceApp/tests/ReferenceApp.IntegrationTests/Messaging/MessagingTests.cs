@@ -70,11 +70,11 @@ public sealed class MessagingTests(TestEnvironment environment) : IntegrationTes
 
     private static async Task<T> EventuallyAsync<T>(Func<Task<T>> probe, Func<T, bool> done)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(60);
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
             var value = await probe();
-            if (done(value) || DateTime.UtcNow > deadline)
+            if (done(value) || elapsed.Elapsed > TimeSpan.FromSeconds(60))
             {
                 return value;
             }

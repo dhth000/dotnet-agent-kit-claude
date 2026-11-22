@@ -18,6 +18,8 @@ public static class DependencyInjection
             .AddMessaging(configuration)
             .AddPaymentGateway();
         services.AddScoped<IdempotencyStore>();
+        services.AddSingleton<IdempotencyCleanupService>();
+        services.AddHostedService(sp => sp.GetRequiredService<IdempotencyCleanupService>());
         return services;
     }
 }

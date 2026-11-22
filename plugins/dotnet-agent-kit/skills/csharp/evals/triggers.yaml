@@ -1,0 +1,16 @@
+skill: csharp
+should_trigger:
+  - "Fix the CS8602 nullable warnings in OrderService without sprinkling ! everywhere"
+  - "This endpoint hangs under load; I think something calls .Result on a task. Find and fix it"
+  - "Should Money be a record struct or a sealed record?"
+  - "Rename the PaymentGateway class to PaymentProviderClient everywhere safely"
+  - "Process 10,000 invoices with at most 8 concurrent calls to the tax API"
+should_not_trigger:
+  - prompt: "Add a migration that adds a non-null column to Orders"
+    expected: efcore
+  - prompt: "Set up Central Package Management for this solution"
+    expected: dotnet-build-setup
+  - prompt: "Where should the IPaymentGateway interface live, Application or Infrastructure?"
+    expected: clean-architecture
+  - prompt: "Write xUnit tests for Order.Cancel"
+    expected: dotnet-testing
