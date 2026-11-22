@@ -78,7 +78,7 @@ public sealed partial class OrderService(
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var query = db.Orders.AsNoTracking();
+        var query = db.Orders.AsNoTracking().TagWith("OrderService.ListOrders"); // findable in SQL logs
         var total = await query.CountAsync(cancellationToken);
         var items = await query
             .OrderByDescending(o => o.PlacedAt)

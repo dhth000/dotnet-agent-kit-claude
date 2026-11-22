@@ -1,0 +1,15 @@
+skill: efcore
+should_trigger:
+  - "Add a required DeliveryDate column to the Orders table, which already has production data"
+  - "This list endpoint runs one SQL query per order line, fix the N+1"
+  - "I renamed CustomerRef to CustomerId and the migration drops the column. Why?"
+  - "How should we deploy EF Core migrations from Azure Pipelines?"
+  - "We get 'execution strategy does not support user-initiated transactions' on SQL Server"
+  - "Optimistic concurrency for orders on PostgreSQL"
+should_not_trigger:
+  - prompt: "Cache order details for 5 minutes in Redis"
+    expected: redis-caching
+  - prompt: "Configure the MassTransit transactional outbox"
+    expected: masstransit
+  - prompt: "Start a PostgreSQL container for integration tests"
+    expected: integration-testing
