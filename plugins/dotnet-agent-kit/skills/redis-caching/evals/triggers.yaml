@@ -1,0 +1,14 @@
+skill: redis-caching
+should_trigger:
+  - "Cache GET /orders/{id} in Redis for a few minutes"
+  - "After updating an order, clients still see the old data from the cache"
+  - "We use KEYS orders:* to clear the cache, is that a problem?"
+  - "Make sure only one instance runs the nightly settlement at a time"
+  - "RedisTimeoutException under load, how do we fix it?"
+should_not_trigger:
+  - prompt: "Make POST /payments safe to retry with an Idempotency-Key header"
+    expected: aspnetcore-webapi
+  - prompt: "Consumers process the same message twice"
+    expected: masstransit
+  - prompt: "The orders query is slow even without cache, check the SQL"
+    expected: efcore
