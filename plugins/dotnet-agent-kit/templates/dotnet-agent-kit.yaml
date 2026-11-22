@@ -1,0 +1,11 @@
+# dotnet-agent-kit project configuration (read by hooks, skills and agents).
+# Created once by the installer; your edits are preserved on re-install.
+db_providers: [__DB_PROVIDERS__]          # detected from PackageReferences; edit if wrong
+uses_abp: __USES_ABP__
+pr_host: auto                           # auto | azure-devops | github | gitlab
+protected_branches: [main, master, develop, "release/*"]
+secret_file_globs_extra: []             # extra file-name globs protect-secrets must block, e.g. ["*.jks"]
+allow_read_appsettings_development: true
+build_check_timeout_seconds: 180
+slopwatch: false                        # true = run Slopwatch after edits (tool must be installed)
+test_command: ""                        # empty = detect (dotnet test); set e.g. "dotnet test --project tests/Unit"

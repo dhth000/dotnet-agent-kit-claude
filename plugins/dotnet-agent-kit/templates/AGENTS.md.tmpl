@@ -1,0 +1,34 @@
+<!-- dotnet-agent-kit:begin (managed by the dotnet-agent-kit installer; edits inside this block are overwritten) -->
+## .NET agent kit
+
+Stack: C# / .NET 10, ASP.NET Core, Clean Architecture (no CQRS, no mediator), EF Core (PostgreSQL, SQL Server), Redis, MassTransit, xUnit v3, Testcontainers, Docker, Azure Pipelines. Project settings: `.dotnet-agent-kit/dotnet-agent-kit.yaml`; project-specific conventions: `.dotnet-agent-kit/overlays/*.md` (they extend the rules, never relax security).
+
+### Rules (always apply)
+1. **C# style** — nullable on, file-scoped namespaces, `sealed` by default, records for DTOs/value objects, `decimal` for money, async end to end with `CancellationToken`, no `.Result/.Wait()`, `TimeProvider` instead of `DateTime.Now`, Options + `ValidateOnStart`, no captive dependencies.
+2. **Clean Architecture** — Domain ← Application ← Infrastructure/Api; Domain has no EF/MassTransit/ASP.NET references; use cases are plain application services; thin endpoints; never expose entities.
+3. **EF Core** — `IEntityTypeConfiguration<T>`, `AsNoTracking` + projection for reads, paginate lists, no lazy loading, concurrency tokens, never edit committed migrations, renames must not become drop+add, no side effects inside transactions (outbox), migrations applied by pipeline (bundle/script).
+4. **Messaging** — consumers idempotent, transactional outbox for publishes, inbox for DB-writing consumers, explicit retry, additive-only contracts in a Contracts project.
+5. **API** — plural resources, correct status codes, RFC 9457 ProblemDetails, validation → 400, `Asp.Versioning`, OpenAPI for every endpoint, `Idempotency-Key` on side-effecting creates, no stack traces.
+6. **Security** — no secrets in code/config/logs, do not open secret files, parameterized SQL, fallback auth policy + object-level checks, strict JWT validation, never disable TLS validation, CORS allow-list (never any-origin + credentials), adaptive password hashing.
+7. **Testing** — xUnit v3 on Microsoft Testing Platform, test-first for features and bug fixes, `Method_Scenario_Expected`, AAA, real databases via Testcontainers (no mocked DbContext), mock only external boundaries, no `Thread.Sleep`, no FluentAssertions v8+.
+8. **Packages** — Central Package Management, exact versions, `dotnet add/remove package`, SDK pinned in `global.json`, major upgrades in their own PR.
+9. **Brownfield changes** — read surrounding code first, follow local patterns, minimal diff, no refactor mixed with features, safe defaults, report what was not done.
+10. **Git** — Conventional Commits with code-area scope, work item in footer (`AB#123`, `Fixes #123`, `Closes #123`, `Refs: PROJ-123`), no `--no-verify`, no force-push to shared branches, never commit/push/open PRs without user confirmation.
+
+### Which skill for which task (Plan → Build → Verify → Ship)
+| Phase | Task | Skill |
+|---|---|---|
+| Plan | layers, use cases, DDD or not, solution layout | `clean-architecture` |
+| Plan | build infrastructure, packages, analyzers | `dotnet-build-setup` |
+| Build | C# code, nullability, async, concurrency, refactoring | `csharp` |
+| Build | endpoints, ProblemDetails, validation, versioning, HttpClient | `aspnetcore-webapi` |
+| Build | JWT, Entra ID, policies, resource-based authorization | `aspnetcore-auth` |
+| Build | EF Core queries, migrations, PostgreSQL/SQL Server | `efcore` |
+| Build | caching, Redis, distributed locks | `redis-caching` |
+| Build | MassTransit, outbox/inbox, sagas, contracts | `masstransit` |
+| Verify | unit tests, TDD, running/filtering tests, coverage | `dotnet-testing` |
+| Verify | Testcontainers, WebApplicationFactory, harness tests | `integration-testing` |
+| Verify | self-review, repo audit, focused reviews | `code-review` |
+| Ship | Dockerfile, SDK containers, Azure Pipelines, migration bundles | `dotnet-devops` |
+| Ship | commit messages, PR/MR on Azure DevOps/GitHub/GitLab | `code-review` (pr-hosts) |
+<!-- dotnet-agent-kit:end -->

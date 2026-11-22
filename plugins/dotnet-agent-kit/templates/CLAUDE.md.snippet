@@ -1,0 +1,7 @@
+<!-- dotnet-agent-kit:begin (managed by the dotnet-agent-kit installer) -->
+## .NET agent kit
+This repository uses the `dotnet-agent-kit` plugin (skills, review agents, hooks) and its rules in `.claude/rules/dotnet-kit/` (loaded automatically by path).
+- Project settings (DB providers, PR host, protected branches, hook options): @.dotnet-agent-kit/dotnet-agent-kit.yaml
+- Project-specific conventions live in `.dotnet-agent-kit/overlays/<skill>.md`; skills read them automatically. Overlays extend the rules and never relax `security.md`.
+- Never commit, push or open a PR/MR without my explicit confirmation.
+<!-- dotnet-agent-kit:end -->
