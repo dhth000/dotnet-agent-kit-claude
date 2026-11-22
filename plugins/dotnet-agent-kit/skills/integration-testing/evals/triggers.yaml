@@ -1,0 +1,14 @@
+skill: integration-testing
+should_trigger:
+  - "Write integration tests for POST /orders against a real PostgreSQL"
+  - "Our integration tests use the EF in-memory provider and miss SQL bugs, replace it"
+  - "Tests interfere with each other's data in the shared database"
+  - "Test the order saga and the outbox end to end with RabbitMQ"
+  - "Run the same API tests on both PostgreSQL and SQL Server"
+should_not_trigger:
+  - prompt: "Add unit tests for Money.Add using TDD"
+    expected: dotnet-testing
+  - prompt: "Add a test stage with coverage to azure-pipelines.yml"
+    expected: dotnet-devops
+  - prompt: "Design an authorization policy for app roles"
+    expected: aspnetcore-auth
