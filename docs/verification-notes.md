@@ -54,3 +54,19 @@ Ngày kiểm: **2026-11-23**. Mỗi mục: kết luận → nguồn. Khi nguồn
 2. Prompt yêu cầu hook `.ps1` cho "PowerShell 7"; máy chạy chỉ có Windows PowerShell 5.1 → script `.ps1` viết tương thích **cả 5.1 và 7** (không dùng `??`, `?.`, `&&`).
 3. `/plugin update` không thấy trong docs đã đọc → README dùng `claude plugin marketplace update <name>` / giao diện `/plugin` (xem D-07).
 4. Không có `jq`, `rg`, Python trên máy chạy → hook dùng fallback grep/sed; script kit viết bằng bash + PowerShell + Node.js (Node có sẵn vì Claude Code CLI cần Node). Agent/skill vẫn nhắc `rg` nhưng kèm fallback `git grep`.
+5. **SRC_AARON crap-analysis** nêu công thức `CRAP = Complexity × (1 − Coverage)²` — sai. Công thức gốc (Savoia): `comp² × (1 − cov)³ + comp`. Kit dùng công thức gốc.
+6. **SRC_MS dotnet-webapi** dẫn RFC 7807; RFC 9457 đã thay thế (định dạng JSON không đổi). Kit dẫn RFC 9457.
+7. **SRC_MS dotnet-webapi** yêu cầu "interface cho mọi service" và đặt exception handler trong `Middleware/` — kit coi là [Opinion]/quy ước, không bắt buộc (OD-3).
+8. **ABP**: docs `latest` = 10.7 (11.0 ghi "preview") trong khi NuGet đã có `Volo.Abp.Core` 11.0.0 stable. Skill ABP dẫn docs 10.7; trạng thái `experimental`. ABP docs cảnh báo AutoMapper 14.x có lỗ hổng DoS chưa vá.
+9. **Phát hiện khi xây ReferenceApp (thực nghiệm)**:
+   - `InvariantGlobalization=true` làm `Microsoft.Data.SqlClient` ném "Globalization Invariant Mode is not supported" → bỏ; image runtime dùng `noble-chiseled-extra` (SDK container tự chọn biến thể này).
+   - MassTransit EF Core outbox cache metadata bảng tĩnh theo kiểu entity → hai provider (snake_case PG + PascalCase SQL Server) cùng process dùng nhầm tên bảng (`Invalid object name 'outbox_state'`). Integration test chạy mỗi provider một process.
+   - xUnit 4.x: `CollectionBehavior.DisableTestParallelization` obsolete → `[assembly: Parallelization(Mode = ParallelMode.None)]`.
+   - Respawn 7 chỉ nhận `DbConnection` (không còn overload chuỗi kết nối).
+   - `--report-trx` cần gói `Microsoft.Testing.Extensions.TrxReport` (không có → "Unknown option", 0 test chạy).
+   - `dotnet ef migrations bundle -r linux-x64` cần `dotnet restore -r linux-x64` trước (NETSDK1004).
+   - `FakeTimeProvider.Advance` kích hoạt `PeriodicTimer` của hosted service.
+   - Asp.Versioning 10 có analyzer AV0029/AV0030 → dùng `Asp.Versioning.OpenApi` (`.AddOpenApi()`, `MapOpenApi().WithDocumentPerVersion()`).
+   - Git Bash đổi `/t:PublishContainer` và đường dẫn `/bundle/...` thành đường dẫn Windows → dùng `-t:` và `MSYS_NO_PATHCONV=1`.
+   - Lệnh `claude` trên Windows là shim `.cmd`; script spawn trực tiếp `claude.exe` (`scripts/lib/claude.mjs`).
+10. **URL nguồn**: 333 URL trong `source-register.md` truy cập được (HTTP 2xx) sau khi sửa 9 URL 404 (StackExchange.Redis docs chuyển sang GitHub `docs/*.md`, MassTransit saga repositories chuyển sang `/configuration/saga-repositories/*`, vs-threading analyzers → `microsoft.github.io/vs-threading`, ASP.NET Core validation → `/aspnet/core/validation/overview`, ABP migration guide → bản 10.5). Kiểm truy cập không thay cho việc đọc lại nội dung từng trang; nội dung được đối chiếu chủ yếu qua WebSearch/WebFetch ở Phase 0 và thực nghiệm build/test.

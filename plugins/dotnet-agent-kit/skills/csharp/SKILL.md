@@ -1,6 +1,6 @@
 ---
 name: csharp
-description: "Write and refactor modern, safe C# (C# 14 / .NET 10) for backend services: nullability, records and value objects, async/cancellation, concurrency primitives, type design, behaviour-preserving refactoring. USE FOR: writing or reviewing C# classes, fixing nullable warnings, async/await and CancellationToken flow, deadlocks or race conditions, choosing Channel/Parallel.ForEachAsync/SemaphoreSlim, sealing/record/struct decisions, rename/extract/move refactors. DO NOT USE FOR: solution/project layout or layering (use clean-architecture), MSBuild/NuGet/analyzer setup (use dotnet-build-setup), EF Core queries (use efcore), writing tests (use dotnet-testing)."
+description: "Write and refactor modern, safe C# (C# 14 / .NET 10) for backend services: nullability, records and value objects, async/cancellation, concurrency primitives, type design, behaviour-preserving refactoring. USE FOR: writing or reviewing C# classes, fixing nullable warnings, async/await and CancellationToken flow, deadlocks or race conditions, choosing Channel/Parallel.ForEachAsync/SemaphoreSlim, processing many items with a cap on concurrent calls, sealing/record/struct decisions, rename/extract/move refactors. DO NOT USE FOR: solution/project layout or layering (use clean-architecture), MSBuild/NuGet/analyzer setup (use dotnet-build-setup), EF Core queries (use efcore), writing tests (use dotnet-testing)."
 license: MIT
 user-invocable: false
 metadata:

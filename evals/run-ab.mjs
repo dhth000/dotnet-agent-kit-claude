@@ -56,6 +56,8 @@ function makeBase() {
   fs.cpSync(path.join(root, 'samples', 'ReferenceApp'), base, { recursive: true, filter: (s) => !/[\\/](bin|obj|TestResults)([\\/]|$)/.test(s) });
   git(base, 'init', '-q', '-b', 'main'); git(base, 'config', 'user.email', 'eval@example.invalid'); git(base, 'config', 'user.name', 'eval');
   git(base, 'config', 'core.autocrlf', 'false');
+  // Build outputs must never enter the graded diff (generated code would trigger rule checks).
+  fs.writeFileSync(path.join(base, '.gitignore'), 'bin/\nobj/\nTestResults/\n.vs/\n*.user\n');
   git(base, 'add', '-A'); git(base, 'commit', '-q', '-m', 'base');
   sh('dotnet', ['restore', 'ReferenceApp.slnx'], base);
   return base;
