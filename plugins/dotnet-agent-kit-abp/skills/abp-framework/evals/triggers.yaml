@@ -1,0 +1,13 @@
+skill: abp-framework
+should_trigger:
+  - "Add a BookAppService with create and list methods in our ABP solution"
+  - "Our ABP app returns 403 for business exceptions, how do I return 409?"
+  - "Replace AutoMapper with Mapperly in the ABP application layer"
+  - "Should we use the ABP distributed event bus or MassTransit?"
+should_not_trigger:
+  - prompt: "Add a Minimal API endpoint with ProblemDetails in a plain ASP.NET Core service"
+    expected: aspnetcore-webapi
+  - prompt: "Create an EF Core migration for a new column (no ABP in this repo)"
+    expected: efcore
+  - prompt: "Write a MassTransit saga for order payment"
+    expected: masstransit
