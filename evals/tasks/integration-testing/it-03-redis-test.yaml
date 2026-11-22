@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks it-03-redis-test
+{
+  "id": "it-03-redis-test",
+  "prompt": "Add an integration test proving that cancelling an order removes it from the Redis cache.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "redis",
+          "scope": "added",
+          "must_match": "RedisKeyScanner|IConnectionMultiplexer|referenceapp:orders"
+        }
+      ]
+    }
+  ]
+}

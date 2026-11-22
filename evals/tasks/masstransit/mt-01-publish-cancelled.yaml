@@ -1,0 +1,38 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks mt-01-publish-cancelled
+{
+  "id": "mt-01-publish-cancelled",
+  "priority": true,
+  "prompt": "When an order is cancelled, other services must be notified with the existing OrderCancelled contract. The event must never be lost and must never be sent for a cancellation that did not commit. Implement it.",
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+      "find": "        await publisher.PublishAsync(new OrderCancelled { OrderId = order.Id, CancelledAt = now }, cancellationToken);\n",
+      "replace": ""
+    }
+  ],
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "publish-before-commit",
+          "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+          "must_match": "OrderCancelled[\\s\\S]{0,400}SaveChangesAsync",
+          "flags": "m"
+        },
+        {
+          "name": "no-direct-bus",
+          "scope": "added",
+          "must_not_match": "\\bIBus\\b|GetSendEndpoint"
+        }
+      ]
+    }
+  ]
+}

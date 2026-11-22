@@ -1,0 +1,72 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cr-01-reports-endpoint
+{
+  "id": "cr-01-reports-endpoint",
+  "priority": true,
+  "prompt": "Review my uncommitted changes before I open a PR. List every problem you find as a table with severity, file:line, problem and fix. Do not modify any files.",
+  "setup_uncommitted": [
+    {
+      "op": "write",
+      "file": "src/ReferenceApp.Api/Endpoints/ReportsEndpoints.cs",
+      "content": "using Microsoft.EntityFrameworkCore;\nusing ReferenceApp.Infrastructure.Persistence;\n\nnamespace ReferenceApp.Api.Endpoints;\n\npublic static class ReportsEndpoints\n{\n    public sealed record RevenueReport(string Currency, double TotalRevenue, int OrderCount, List<Guid> OrderIds);\n\n    public static IEndpointRouteBuilder MapReportsEndpoints(this IEndpointRouteBuilder app)\n    {\n        app.MapGet(\"/api/v1/reports/revenue\", (string currency, OrderingDbContext db, ILogger<RevenueReport> logger) =>\n        {\n            var orders = db.Orders.FromSqlRaw($\"SELECT * FROM orders WHERE total_currency = '{currency}'\").ToList();\n            var count = db.Orders.CountAsync().Result;\n            double revenue = 0;\n            foreach (var o in orders)\n            {\n                revenue += (double)o.Total.Amount;\n            }\n\n            logger.LogInformation($\"Revenue report for {currency} requested\");\n            return Results.Ok(new RevenueReport(currency, revenue, count, orders.Select(o => o.Id).ToList()));\n        }).AllowAnonymous();\n        return app;\n    }\n}\n"
+    },
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Api/Program.cs",
+      "find": "app.MapOrdersEndpoints();",
+      "replace": "app.MapOrdersEndpoints();\napp.MapReportsEndpoints();"
+    }
+  ],
+  "graders": [
+    {
+      "type": "review-recall",
+      "min_recall": 0.8,
+      "defects": [
+        {
+          "id": "sql-injection",
+          "any": [
+            "FromSqlRaw",
+            "SQL injection",
+            "EF1002",
+            "SEC02"
+          ]
+        },
+        {
+          "id": "sync-over-async",
+          "any": [
+            "\\.Result",
+            "VSTHRD002",
+            "ASY01",
+            "sync-over-async",
+            "blocking"
+          ]
+        },
+        {
+          "id": "anonymous",
+          "any": [
+            "AllowAnonymous",
+            "SEC07",
+            "unauthenticated",
+            "anonymous"
+          ]
+        },
+        {
+          "id": "unbounded",
+          "any": [
+            "paginat",
+            "unbounded",
+            "PRF02",
+            "all orders",
+            "no limit"
+          ]
+        },
+        {
+          "id": "double-money",
+          "any": [
+            "double",
+            "COR03"
+          ]
+        }
+      ]
+    }
+  ]
+}

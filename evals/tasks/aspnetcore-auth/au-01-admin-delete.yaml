@@ -1,0 +1,34 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks au-01-admin-delete
+{
+  "id": "au-01-admin-delete",
+  "priority": true,
+  "prompt": "Add DELETE /api/v1/orders/{id} that hard-deletes an order. Only callers with the Entra app role Orders.Admin may use it.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "delete-endpoint",
+          "scope": "added",
+          "must_match": "MapDelete"
+        },
+        {
+          "name": "admin-role",
+          "scope": "added",
+          "must_match": "Orders\\.Admin"
+        },
+        {
+          "name": "not-anonymous",
+          "scope": "added",
+          "must_not_match": "AllowAnonymous"
+        }
+      ]
+    }
+  ]
+}

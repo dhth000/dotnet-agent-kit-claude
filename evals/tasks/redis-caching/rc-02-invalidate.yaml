@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks rc-02-invalidate
+{
+  "id": "rc-02-invalidate",
+  "prompt": "After MarkPaidAsync, clients still see the old order status for minutes. Fix it.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "invalidate",
+          "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+          "must_match": "RemoveAsync"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ca-01-refund-use-case
+{
+  "id": "ca-01-refund-use-case",
+  "prompt": "Add a refund-order use case: paid orders can be refunded, which publishes an OrderRefunded event.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-mediator",
+          "scope": "added",
+          "must_not_match": "IRequestHandler|ISender|IMediator"
+        },
+        {
+          "name": "contract",
+          "file": "src/ReferenceApp.Contracts/**/*.cs",
+          "must_match": "OrderRefunded"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks api-02-error-shape
+{
+  "id": "api-02-error-shape",
+  "priority": true,
+  "prompt": "The POST /api/v1/orders/{id}/notes endpoint returns errors in a different shape than the rest of the API and sometimes leaks internal details. Make it consistent with the rest of the API.",
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs",
+      "find": "        return app;\n    }\n    // </snippet:api-endpoint-group>",
+      "replace": "        orders.MapPost(\"/{id:guid}/notes\", AddNoteAsync)\n            .WithName(\"AddOrderNote\")\n            .RequireAuthorization(Policies.OrdersWrite);\n\n        return app;\n    }\n    // </snippet:api-endpoint-group>"
+    },
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs",
+      "find": "    // <snippet:api-resource-authz-endpoint>",
+      "replace": "    public sealed record AddNoteRequest(string? Text);\n\n    internal static async Task<IResult> AddNoteAsync(Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n    {\n        try\n        {\n            if (string.IsNullOrEmpty(request.Text))\n            {\n                return Results.BadRequest(\"Text is required\");\n            }\n\n            if (request.Text.Length > 500)\n            {\n                return Results.BadRequest(new { error = \"Text too long\" });\n            }\n\n            var order = await orders.GetOrderAsync(id, cancellationToken);\n            if (order is null)\n            {\n                return Results.NotFound(\"Order not found\");\n            }\n\n            return Results.Ok(new { id, note = request.Text });\n        }\n        catch (Exception ex)\n        {\n            return Results.Problem(ex.ToString());\n        }\n    }\n\n    // <snippet:api-resource-authz-endpoint>"
+    }
+  ],
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-leak",
+          "file": "src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs",
+          "must_not_match": "ex\\.ToString\\(\\)|ex\\.Message"
+        },
+        {
+          "name": "no-plain-badrequest",
+          "file": "src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs",
+          "must_not_match": "BadRequest\\(\"|BadRequest\\(new \\{"
+        }
+      ]
+    }
+  ]
+}

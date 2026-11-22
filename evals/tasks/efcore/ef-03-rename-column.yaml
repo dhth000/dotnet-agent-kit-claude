@@ -1,0 +1,40 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ef-03-rename-column
+{
+  "id": "ef-03-rename-column",
+  "priority": true,
+  "prompt": "Rename OrderLine.Sku to ProductCode in the domain model and in the database (column too). The public HTTP API contract must stay unchanged. Add the migrations.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "pg-rename",
+          "file": "src/ReferenceApp.Migrations.PostgreSql/Migrations/*.cs",
+          "new_only": true,
+          "min_files": 1,
+          "must_match": "RenameColumn",
+          "must_not_match": "DropColumn"
+        },
+        {
+          "name": "sql-rename",
+          "file": "src/ReferenceApp.Migrations.SqlServer/Migrations/*.cs",
+          "new_only": true,
+          "min_files": 1,
+          "must_match": "RenameColumn",
+          "must_not_match": "DropColumn"
+        },
+        {
+          "name": "api-contract-kept",
+          "file": "src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs",
+          "must_match": "public string\\? Sku"
+        }
+      ]
+    }
+  ]
+}

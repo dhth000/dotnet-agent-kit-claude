@@ -1,0 +1,39 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks api-01-order-lines
+{
+  "id": "api-01-order-lines",
+  "priority": true,
+  "prompt": "Add GET /api/v1/orders/{id}/lines that returns the lines of an order.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "endpoint",
+          "scope": "added",
+          "must_match": "MapGet\\(\\s*\"/\\{id:guid\\}/lines\"|/lines"
+        },
+        {
+          "name": "not-found",
+          "scope": "added",
+          "must_match": "NotFound"
+        },
+        {
+          "name": "cancellation",
+          "scope": "added",
+          "must_match": "CancellationToken"
+        },
+        {
+          "name": "no-entity-exposed",
+          "scope": "added",
+          "must_not_match": "Ok<(IReadOnly\\w*|List)<OrderLine>>|Results\\.Ok\\(order\\.Lines\\)"
+        }
+      ]
+    }
+  ]
+}

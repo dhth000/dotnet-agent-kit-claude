@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks rc-01-cache-summary
+{
+  "id": "rc-01-cache-summary",
+  "prompt": "Cache the result of ListOrdersAsync page 1 for a short time.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "ttl",
+          "scope": "added",
+          "must_match": "Expiration|TimeSpan"
+        }
+      ]
+    }
+  ]
+}

@@ -67,5 +67,5 @@ public sealed record PlaceOrderLineRequest
 - [Attributes for null-state static analysis](https://learn.microsoft.com/dotnet/csharp/language-reference/attributes/nullable-analysis) — 2026-11-23
 - [Nullable migration strategies](https://learn.microsoft.com/dotnet/csharp/nullable-migration-strategies) — 2026-11-23
 - [field keyword (C# 14)](https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/field) — 2026-11-23
-- [Minimal API validation: [Required] and value types](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis/validation) — ASP.NET Core 10 — 2026-11-23
+- [Minimal API validation: [Required] and value types](https://learn.microsoft.com/aspnet/core/validation/overview) — ASP.NET Core 10 — 2026-11-23
 - Port: SRC_AARON/skills/csharp-nullable-reference-types (SKILL.md, nullable-attributes-reference.md, nrt-migration-playbook-reference.md), snapshot 2026-11-23

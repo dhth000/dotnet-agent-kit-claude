@@ -1,0 +1,28 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks dt-02-theory
+{
+  "id": "dt-02-theory",
+  "prompt": "Add unit tests for Money.Add covering same and different currencies.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "test-file",
+          "scope": "added",
+          "must_match": "\\[(Fact|Theory)\\]"
+        },
+        {
+          "name": "no-fa",
+          "scope": "added",
+          "must_not_match": "FluentAssertions"
+        }
+      ]
+    }
+  ]
+}

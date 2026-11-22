@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks bs-02-analyzer
+{
+  "id": "bs-02-analyzer",
+  "prompt": "Make the build fail on warnings in CI only.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "ci-only",
+          "file": "Directory.Build.props",
+          "must_match": "TreatWarningsAsErrors"
+        }
+      ]
+    }
+  ]
+}

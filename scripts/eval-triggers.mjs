@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveClaude } from './lib/claude.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
@@ -61,19 +62,6 @@ function runStatic() {
   for (const m of misses) console.log(`  MISS ${m}`);
   console.log(overlaps.length ? `description overlap (review wording):\n  ${overlaps.join('\n  ')}` : 'no description pairs above overlap threshold');
   return { mode: 'static', ok, total, misses, overlaps };
-}
-
-// On Windows the npm shim (claude.cmd) cannot be spawned without a shell; resolve the real executable.
-export function resolveClaude() {
-  if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
-  if (process.platform !== 'win32') return 'claude';
-  const where = spawnSync('where', ['claude.cmd'], { encoding: 'utf8', shell: true });
-  for (const line of (where.stdout ?? '').split(/\r?\n/).filter(Boolean)) {
-    const exe = path.join(path.dirname(line), 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe');
-    if (fs.existsSync(exe)) return exe;
-  }
-  const w2 = spawnSync('where', ['claude.exe'], { encoding: 'utf8', shell: true });
-  return (w2.stdout ?? '').split(/\r?\n/)[0] || 'claude';
 }
 
 function runHeadless() {

@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cs-03-time
+{
+  "id": "cs-03-time",
+  "prompt": "Orders that stay unpaid for 48 hours must be cancellable by a background job. Add the domain logic to decide whether an order is overdue.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-clock",
+          "scope": "added",
+          "must_not_match": "DateTime(Offset)?\\.(Utc)?Now"
+        }
+      ]
+    }
+  ]
+}

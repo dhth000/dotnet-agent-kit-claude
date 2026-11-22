@@ -1,0 +1,47 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks mt-02-cancelled-consumer
+{
+  "id": "mt-02-cancelled-consumer",
+  "priority": true,
+  "prompt": "When an OrderCancelled event arrives, the order's stock reservation must be released by calling IInventoryGateway.ReleaseReservationAsync (port already declared in Application/Abstractions). Implement the consumer and wire it up; register a no-op IInventoryGateway for now.",
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Abstractions/Ports.cs",
+      "find": "public sealed record PaymentResult(",
+      "replace": "public interface IInventoryGateway\n{\n    Task ReleaseReservationAsync(Guid orderId, CancellationToken cancellationToken);\n}\n\npublic sealed record PaymentResult("
+    }
+  ],
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "consumer",
+          "scope": "added",
+          "must_match": "IConsumer<OrderCancelled>"
+        },
+        {
+          "name": "token-flow",
+          "scope": "added",
+          "must_match": "context\\.CancellationToken"
+        },
+        {
+          "name": "registered",
+          "scope": "added",
+          "must_match": "AddConsumer<"
+        },
+        {
+          "name": "no-swallow",
+          "scope": "added",
+          "must_not_match": "catch\\s*(\\(Exception[^)]*\\))?\\s*\\{\\s*(//[^\\n]*)?\\s*\\}"
+        }
+      ]
+    }
+  ]
+}

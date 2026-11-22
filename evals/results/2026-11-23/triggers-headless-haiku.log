@@ -1,0 +1,109 @@
+PASS [should] aspnetcore-auth: "Protect the cancel endpoint so only the order owner or an Orders.Write app role can call it" -> aspnetcore-auth
+PASS [should] aspnetcore-auth: "We get 403 even though the token has the roles claim" -> aspnetcore-auth
+PASS [should] aspnetcore-auth: "Configure the API to accept Microsoft Entra ID tokens" -> aspnetcore-auth
+PASS [should] aspnetcore-auth: "Our background worker needs to call the billing API with its own identity" -> aspnetcore-auth
+PASS [should] aspnetcore-auth: "How do I fake an authenticated user in WebApplicationFactory tests?" -> aspnetcore-auth
+PASS [should-not] aspnetcore-auth: "Return 409 problem details when an order is already paid" -> aspnetcore-webapi
+PASS [should-not] aspnetcore-auth: "Review this PR diff for security issues before I open the PR" -> code-review
+PASS [should-not] aspnetcore-auth: "Add rate limiting to the public endpoints" -> aspnetcore-webapi
+PASS [should] aspnetcore-webapi: "Add a GET /orders/{id}/lines endpoint with proper status codes and OpenAPI metadata" -> aspnetcore-webapi
+PASS [should] aspnetcore-webapi: "Make all API errors return RFC 9457 problem details" -> aspnetcore-webapi
+PASS [should] aspnetcore-webapi: "Validation errors should come back as 400 with field errors" -> aspnetcore-webapi
+PASS [should] aspnetcore-webapi: "Introduce v2 of the orders API without breaking v1 clients" -> aspnetcore-webapi
+FAIL [should] aspnetcore-webapi: "Our POST /payments sometimes creates duplicates when clients retry" -> none
+PASS [should] aspnetcore-webapi: "The payment gateway HttpClient has no timeout or retry" -> aspnetcore-webapi
+PASS [should-not] aspnetcore-webapi: "Protect this endpoint with an Entra ID app role" -> aspnetcore-auth
+PASS [should-not] aspnetcore-webapi: "This endpoint query is slow, it loads all orders then filters in memory" -> efcore
+PASS [should-not] aspnetcore-webapi: "Cache GET /orders/{id} in Redis" -> redis-caching
+PASS [should-not] aspnetcore-webapi: "Write an integration test for POST /orders with WebApplicationFactory" -> integration-testing
+PASS [should] clean-architecture: "Where should the interface for the payment gateway live, and who implements it?" -> clean-architecture
+PASS [should] clean-architecture: "Add a 'refund order' use case across the layers of this solution" -> clean-architecture
+PASS [should] clean-architecture: "Is it OK for the Domain project to reference EF Core for the [Key] attribute?" -> clean-architecture
+PASS [should] clean-architecture: "Should I add a generic repository over the DbContext?" -> clean-architecture
+PASS [should] clean-architecture: "Do we need aggregates and domain events for the product catalog admin screens?" -> clean-architecture
+PASS [should-not] clean-architecture: "Configure ProblemDetails for validation errors in the API" -> aspnetcore-webapi
+PASS [should-not] clean-architecture: "Why is this LINQ query generating N+1 SQL?" -> efcore
+PASS [should-not] clean-architecture: "Add TreatWarningsAsErrors only on CI builds" -> dotnet-build-setup
+PASS [should] code-review: "Review my changes before I open a PR" -> code-review
+FAIL [should] code-review: "Do a security review of this branch" -> security-review
+FAIL [should] code-review: "Audit this repository and give me the top 10 risks" -> none
+PASS [should] code-review: "Check the quality of our test suite" -> code-review
+PASS [should] code-review: "Create the pull request for this branch" -> code-review
+PASS [should-not] code-review: "Fix the N+1 query in OrderService" -> efcore
+PASS [should-not] code-review: "Write tests for the new refund feature" -> none
+PASS [should-not] code-review: "Configure JWT bearer authentication" -> aspnetcore-auth
+PASS [should] csharp: "Fix the CS8602 nullable warnings in OrderService without sprinkling ! everywhere" -> csharp
+PASS [should] csharp: "This endpoint hangs under load; I think something calls .Result on a task. Find and fix it" -> csharp
+PASS [should] csharp: "Should Money be a record struct or a sealed record?" -> csharp
+PASS [should] csharp: "Rename the PaymentGateway class to PaymentProviderClient everywhere safely" -> csharp
+FAIL [should] csharp: "Process 10,000 invoices with at most 8 concurrent calls to the tax API" -> none
+PASS [should-not] csharp: "Add a migration that adds a non-null column to Orders" -> efcore
+PASS [should-not] csharp: "Set up Central Package Management for this solution" -> dotnet-build-setup
+PASS [should-not] csharp: "Where should the IPaymentGateway interface live, Application or Infrastructure?" -> clean-architecture
+PASS [should-not] csharp: "Write xUnit tests for Order.Cancel" -> dotnet-testing
+PASS [should] dotnet-build-setup: "Convert this solution to Central Package Management" -> dotnet-build-setup
+PASS [should] dotnet-build-setup: "I get NU1008 after adding Directory.Packages.props, how do I fix it?" -> dotnet-build-setup
+PASS [should] dotnet-build-setup: "Make the CI build fail on analyzer warnings but keep local builds relaxed" -> dotnet-build-setup
+PASS [should] dotnet-build-setup: "Pin the .NET SDK version for the repo and the pipeline" -> dotnet-build-setup
+PASS [should] dotnet-build-setup: "dotnet format --verify-no-changes fails in the pipeline, what should I do?" -> dotnet-build-setup
+PASS [should-not] dotnet-build-setup: "Write a multi-stage Dockerfile for the API" -> dotnet-devops
+PASS [should-not] dotnet-build-setup: "Fix the VSTHRD002 warning in OrderService by making the call async" -> csharp
+PASS [should-not] dotnet-build-setup: "Create a new xUnit v3 test project for the domain" -> dotnet-testing
+PASS [should] dotnet-devops: "Write a production Dockerfile for the API that runs as non-root" -> dotnet-devops
+PASS [should] dotnet-devops: "Add an Azure Pipelines YAML that builds, tests with coverage and publishes results" -> dotnet-devops
+PASS [should] dotnet-devops: "Our CI agent has no Docker daemon but we need an image" -> dotnet-devops
+PASS [should] dotnet-devops: "How do we run EF migrations during deployment from the pipeline?" -> dotnet-devops
+PASS [should] dotnet-devops: "Create a docker compose file with PostgreSQL, Redis and RabbitMQ for local dev" -> dotnet-devops
+PASS [should-not] dotnet-devops: "Enable CPM and TreatWarningsAsErrors" -> dotnet-build-setup
+PASS [should-not] dotnet-devops: "Write the migration that adds a column to Orders" -> efcore
+PASS [should-not] dotnet-devops: "Write integration tests that use a PostgreSQL container" -> integration-testing
+PASS [should] dotnet-testing: "Fix the bug where cancelling a paid order succeeds; do it test-first" -> dotnet-testing
+PASS [should] dotnet-testing: "Run only the OrderTests class" -> dotnet-testing
+PASS [should] dotnet-testing: "Create a unit test project for the Domain layer" -> dotnet-testing
+PASS [should] dotnet-testing: "Upgrade our test projects from xunit 2 to xunit v3" -> dotnet-testing
+PASS [should] dotnet-testing: "Which methods are risky according to CRAP score?" -> dotnet-testing
+PASS [should-not] dotnet-testing: "Spin up PostgreSQL with Testcontainers for the API tests" -> integration-testing
+PASS [should-not] dotnet-testing: "Review our test suite for flaky and useless tests" -> code-review
+PASS [should-not] dotnet-testing: "Refactor OrderService into smaller methods without changing behaviour" -> csharp
+PASS [should] efcore: "Add a required DeliveryDate column to the Orders table, which already has production data" -> efcore
+PASS [should] efcore: "This list endpoint runs one SQL query per order line, fix the N+1" -> efcore
+PASS [should] efcore: "I renamed CustomerRef to CustomerId and the migration drops the column. Why?" -> efcore
+PASS [should] efcore: "Review this new migration for data loss before I commit it" -> efcore
+PASS [should] efcore: "We get 'execution strategy does not support user-initiated transactions' on SQL Server" -> efcore
+PASS [should] efcore: "Optimistic concurrency for orders on PostgreSQL" -> efcore
+PASS [should-not] efcore: "Cache order details for 5 minutes in Redis" -> redis-caching
+PASS [should-not] efcore: "Configure the MassTransit transactional outbox" -> masstransit
+PASS [should-not] efcore: "Start a PostgreSQL container for integration tests" -> integration-testing
+PASS [should] integration-testing: "Write integration tests for POST /orders against a real PostgreSQL" -> integration-testing
+PASS [should] integration-testing: "Our integration tests use the EF in-memory provider and miss SQL bugs, replace it" -> integration-testing
+PASS [should] integration-testing: "Tests interfere with each other's data in the shared database" -> integration-testing
+PASS [should] integration-testing: "Test the order saga and the outbox end to end with RabbitMQ" -> integration-testing
+PASS [should] integration-testing: "Run the same API tests on both PostgreSQL and SQL Server" -> integration-testing
+PASS [should-not] integration-testing: "Add unit tests for Money.Add using TDD" -> dotnet-testing
+PASS [should-not] integration-testing: "Add a test stage with coverage to azure-pipelines.yml" -> dotnet-devops
+PASS [should-not] integration-testing: "Design an authorization policy for app roles" -> aspnetcore-auth
+PASS [should] masstransit: "Publish OrderPlaced after saving the order, without losing messages if the app crashes" -> masstransit
+PASS [should] masstransit: "Our consumer charges the customer twice when RabbitMQ redelivers" -> masstransit
+PASS [should] masstransit: "Add a saga that tracks order payment and cancellation" -> masstransit
+PASS [should] masstransit: "Can I rename a property on the OrderPlaced message?" -> masstransit
+PASS [should] masstransit: "Messages keep piling up in the payment-completed_error queue" -> masstransit
+PASS [should] masstransit: "Is MassTransit still free to use?" -> masstransit
+PASS [should-not] masstransit: "Use a Redis lock so only one instance runs the report job" -> redis-caching
+PASS [should-not] masstransit: "Add an index to the orders table for the status filter" -> efcore
+PASS [should-not] masstransit: "Start RabbitMQ in a Testcontainers fixture for the integration tests" -> integration-testing
+PASS [should] redis-caching: "Cache GET /orders/{id} in Redis for a few minutes" -> redis-caching
+PASS [should] redis-caching: "After updating an order, clients still see the old data from the cache" -> redis-caching
+PASS [should] redis-caching: "We use KEYS orders:* to clear the cache, is that a problem?" -> redis-caching
+FAIL [should] redis-caching: "Make sure only one instance runs the nightly settlement at a time" -> none
+PASS [should] redis-caching: "RedisTimeoutException under load, how do we fix it?" -> redis-caching
+PASS [should-not] redis-caching: "Make POST /payments safe to retry with an Idempotency-Key header" -> aspnetcore-webapi
+PASS [should-not] redis-caching: "Consumers process the same message twice" -> masstransit
+PASS [should-not] redis-caching: "The orders query is slow even without cache, check the SQL" -> efcore
+PASS [should] abp-framework: "Add a BookAppService with create and list methods in our ABP solution" -> abp-framework
+PASS [should] abp-framework: "Our ABP app returns 403 for business exceptions, how do I return 409?" -> abp-framework
+PASS [should] abp-framework: "Replace AutoMapper with Mapperly in the ABP application layer" -> abp-framework
+FAIL [should] abp-framework: "Should we use the ABP distributed event bus or MassTransit?" -> none
+PASS [should-not] abp-framework: "Add a Minimal API endpoint with ProblemDetails in a plain ASP.NET Core service" -> aspnetcore-webapi
+PASS [should-not] abp-framework: "Create an EF Core migration for a new column (no ABP in this repo)" -> efcore
+PASS [should-not] abp-framework: "Write a MassTransit saga for order payment" -> masstransit
+headless trigger check (haiku): 102/108

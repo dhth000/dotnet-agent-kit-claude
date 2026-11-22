@@ -124,7 +124,7 @@ Severity: **Critical** (exploitable or data loss) · **High** (likely production
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) — 2026-11-23
 - [Enable CORS: credentials and any origin](https://learn.microsoft.com/aspnet/core/security/cors#credentials-in-cross-origin-requests) — 2026-11-23
 - [.NET code quality rules (CA)](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/) — 2026-11-23
-- [vs-threading analyzers](https://github.com/microsoft/vs-threading/blob/main/doc/analyzers/index.md) — 2026-11-23
+- [vs-threading analyzers](https://microsoft.github.io/vs-threading/analyzers/index.html) — 2026-11-23
 - [EF Core managing migrations (renames)](https://learn.microsoft.com/ef/core/managing-schemas/migrations/managing) — 2026-11-23
 - [MassTransit transactional outbox](https://masstransit.io/documentation/patterns/transactional-outbox) — 2026-11-23
 - [Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management) — 2026-11-23

@@ -1,0 +1,28 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks dt-03-time
+{
+  "id": "dt-03-time",
+  "prompt": "Add tests proving Order.Cancel records the cancellation time from the clock.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "fake-time",
+          "scope": "added",
+          "must_match": "FakeTimeProvider|DateTimeOffset"
+        },
+        {
+          "name": "no-sleep",
+          "scope": "added",
+          "must_not_match": "Thread\\.Sleep"
+        }
+      ]
+    }
+  ]
+}

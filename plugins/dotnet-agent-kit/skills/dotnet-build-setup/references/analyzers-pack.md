@@ -50,6 +50,6 @@ dotnet_diagnostic.EF1002.severity = error      # interpolated string in FromSqlR
 - [Code analysis overview](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/overview) — .NET 10 — 2026-11-23
 - [AnalysisLevel MSBuild property](https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#analysislevel) — 2026-11-23
 - [Configuration files for code analysis rules](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/configuration-files) — 2026-11-23
-- [vs-threading analyzers](https://github.com/microsoft/vs-threading/blob/main/doc/analyzers/index.md) — 18.12 — 2026-11-23
+- [vs-threading analyzers](https://microsoft.github.io/vs-threading/analyzers/index.html) — 18.12 — 2026-11-23
 - [CA1849](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1849), [CA2016](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2016), [CA2100](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2100), [CA5359](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca5359) — 2026-11-23
 - [EF Core SQL queries and EF1002](https://learn.microsoft.com/ef/core/querying/sql-queries) — EF Core 10 — 2026-11-23

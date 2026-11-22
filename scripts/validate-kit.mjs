@@ -186,14 +186,20 @@ for (const f of md) {
 if (process.argv.includes('--check-urls')) {
   const reg = path.join(root, 'docs', 'source-register.md');
   const urls = fs.existsSync(reg) ? [...new Set([...read(reg).matchAll(/\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]))] : [];
-  const results = await Promise.all(urls.map(async (u) => {
-    try {
-      const ctl = AbortSignal.timeout(15000);
-      let r = await fetch(u, { method: 'HEAD', redirect: 'follow', signal: ctl });
-      if (r.status >= 400) r = await fetch(u, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000) });
-      return [u, r.status];
-    } catch (e) { return [u, `network: ${e.name}`]; }
-  }));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const probe = async (u) => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        let r = await fetch(u, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000) });
+        if (r.status >= 400 && r.status !== 429) r = await fetch(u, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000) });
+        if (r.status !== 429) return [u, r.status];
+        await sleep(2000 * (attempt + 1)); // rate limited: back off
+      } catch (e) { if (attempt === 3) return [u, `network: ${e.name}`]; await sleep(1000); }
+    }
+    return [u, 429];
+  };
+  const results = [];
+  for (let i = 0; i < urls.length; i += 4) results.push(...(await Promise.all(urls.slice(i, i + 4).map(probe))));
   for (const [u, s] of results) if (typeof s !== 'number' || s >= 400) warn(`source URL not reachable (${s}): ${u}`);
   console.log(`checked ${urls.length} source URLs`);
 }

@@ -1,0 +1,872 @@
+{
+  "mode": "headless",
+  "model": "haiku",
+  "ok": 102,
+  "total": 108,
+  "results": [
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Protect the cancel endpoint so only the order owner or an Orders.Write app role can call it",
+      "expect": "aspnetcore-auth",
+      "kind": "should",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "We get 403 even though the token has the roles claim",
+      "expect": "aspnetcore-auth",
+      "kind": "should",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Configure the API to accept Microsoft Entra ID tokens",
+      "expect": "aspnetcore-auth",
+      "kind": "should",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Our background worker needs to call the billing API with its own identity",
+      "expect": "aspnetcore-auth",
+      "kind": "should",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "How do I fake an authenticated user in WebApplicationFactory tests?",
+      "expect": "aspnetcore-auth",
+      "kind": "should",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Return 409 problem details when an order is already paid",
+      "expect": "aspnetcore-webapi",
+      "kind": "should-not",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Review this PR diff for security issues before I open the PR",
+      "expect": "code-review",
+      "kind": "should-not",
+      "invoked": "code-review",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-auth",
+      "prompt": "Add rate limiting to the public endpoints",
+      "expect": "aspnetcore-webapi",
+      "kind": "should-not",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Add a GET /orders/{id}/lines endpoint with proper status codes and OpenAPI metadata",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Make all API errors return RFC 9457 problem details",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Validation errors should come back as 400 with field errors",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Introduce v2 of the orders API without breaking v1 clients",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Our POST /payments sometimes creates duplicates when clients retry",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": null,
+      "pass": false
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "The payment gateway HttpClient has no timeout or retry",
+      "expect": "aspnetcore-webapi",
+      "kind": "should",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Protect this endpoint with an Entra ID app role",
+      "expect": "aspnetcore-auth",
+      "kind": "should-not",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "This endpoint query is slow, it loads all orders then filters in memory",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Cache GET /orders/{id} in Redis",
+      "expect": "redis-caching",
+      "kind": "should-not",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "aspnetcore-webapi",
+      "prompt": "Write an integration test for POST /orders with WebApplicationFactory",
+      "expect": "integration-testing",
+      "kind": "should-not",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Where should the interface for the payment gateway live, and who implements it?",
+      "expect": "clean-architecture",
+      "kind": "should",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Add a 'refund order' use case across the layers of this solution",
+      "expect": "clean-architecture",
+      "kind": "should",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Is it OK for the Domain project to reference EF Core for the [Key] attribute?",
+      "expect": "clean-architecture",
+      "kind": "should",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Should I add a generic repository over the DbContext?",
+      "expect": "clean-architecture",
+      "kind": "should",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Do we need aggregates and domain events for the product catalog admin screens?",
+      "expect": "clean-architecture",
+      "kind": "should",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Configure ProblemDetails for validation errors in the API",
+      "expect": "aspnetcore-webapi",
+      "kind": "should-not",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Why is this LINQ query generating N+1 SQL?",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "clean-architecture",
+      "prompt": "Add TreatWarningsAsErrors only on CI builds",
+      "expect": "dotnet-build-setup",
+      "kind": "should-not",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Review my changes before I open a PR",
+      "expect": "code-review",
+      "kind": "should",
+      "invoked": "code-review",
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Do a security review of this branch",
+      "expect": "code-review",
+      "kind": "should",
+      "invoked": "security-review",
+      "pass": false
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Audit this repository and give me the top 10 risks",
+      "expect": "code-review",
+      "kind": "should",
+      "invoked": null,
+      "pass": false
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Check the quality of our test suite",
+      "expect": "code-review",
+      "kind": "should",
+      "invoked": "code-review",
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Create the pull request for this branch",
+      "expect": "code-review",
+      "kind": "should",
+      "invoked": "code-review",
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Fix the N+1 query in OrderService",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Write tests for the new refund feature",
+      "expect": "dotnet-testing",
+      "kind": "should-not",
+      "invoked": null,
+      "pass": true
+    },
+    {
+      "skill": "code-review",
+      "prompt": "Configure JWT bearer authentication",
+      "expect": "aspnetcore-auth",
+      "kind": "should-not",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Fix the CS8602 nullable warnings in OrderService without sprinkling ! everywhere",
+      "expect": "csharp",
+      "kind": "should",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "This endpoint hangs under load; I think something calls .Result on a task. Find and fix it",
+      "expect": "csharp",
+      "kind": "should",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Should Money be a record struct or a sealed record?",
+      "expect": "csharp",
+      "kind": "should",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Rename the PaymentGateway class to PaymentProviderClient everywhere safely",
+      "expect": "csharp",
+      "kind": "should",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Process 10,000 invoices with at most 8 concurrent calls to the tax API",
+      "expect": "csharp",
+      "kind": "should",
+      "invoked": null,
+      "pass": false
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Add a migration that adds a non-null column to Orders",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Set up Central Package Management for this solution",
+      "expect": "dotnet-build-setup",
+      "kind": "should-not",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Where should the IPaymentGateway interface live, Application or Infrastructure?",
+      "expect": "clean-architecture",
+      "kind": "should-not",
+      "invoked": "clean-architecture",
+      "pass": true
+    },
+    {
+      "skill": "csharp",
+      "prompt": "Write xUnit tests for Order.Cancel",
+      "expect": "dotnet-testing",
+      "kind": "should-not",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Convert this solution to Central Package Management",
+      "expect": "dotnet-build-setup",
+      "kind": "should",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "I get NU1008 after adding Directory.Packages.props, how do I fix it?",
+      "expect": "dotnet-build-setup",
+      "kind": "should",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Make the CI build fail on analyzer warnings but keep local builds relaxed",
+      "expect": "dotnet-build-setup",
+      "kind": "should",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Pin the .NET SDK version for the repo and the pipeline",
+      "expect": "dotnet-build-setup",
+      "kind": "should",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "dotnet format --verify-no-changes fails in the pipeline, what should I do?",
+      "expect": "dotnet-build-setup",
+      "kind": "should",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Write a multi-stage Dockerfile for the API",
+      "expect": "dotnet-devops",
+      "kind": "should-not",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Fix the VSTHRD002 warning in OrderService by making the call async",
+      "expect": "csharp",
+      "kind": "should-not",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-build-setup",
+      "prompt": "Create a new xUnit v3 test project for the domain",
+      "expect": "dotnet-testing",
+      "kind": "should-not",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Write a production Dockerfile for the API that runs as non-root",
+      "expect": "dotnet-devops",
+      "kind": "should",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Add an Azure Pipelines YAML that builds, tests with coverage and publishes results",
+      "expect": "dotnet-devops",
+      "kind": "should",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Our CI agent has no Docker daemon but we need an image",
+      "expect": "dotnet-devops",
+      "kind": "should",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "How do we run EF migrations during deployment from the pipeline?",
+      "expect": "dotnet-devops",
+      "kind": "should",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Create a docker compose file with PostgreSQL, Redis and RabbitMQ for local dev",
+      "expect": "dotnet-devops",
+      "kind": "should",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Enable CPM and TreatWarningsAsErrors",
+      "expect": "dotnet-build-setup",
+      "kind": "should-not",
+      "invoked": "dotnet-build-setup",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Write the migration that adds a column to Orders",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-devops",
+      "prompt": "Write integration tests that use a PostgreSQL container",
+      "expect": "integration-testing",
+      "kind": "should-not",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Fix the bug where cancelling a paid order succeeds; do it test-first",
+      "expect": "dotnet-testing",
+      "kind": "should",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Run only the OrderTests class",
+      "expect": "dotnet-testing",
+      "kind": "should",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Create a unit test project for the Domain layer",
+      "expect": "dotnet-testing",
+      "kind": "should",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Upgrade our test projects from xunit 2 to xunit v3",
+      "expect": "dotnet-testing",
+      "kind": "should",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Which methods are risky according to CRAP score?",
+      "expect": "dotnet-testing",
+      "kind": "should",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Spin up PostgreSQL with Testcontainers for the API tests",
+      "expect": "integration-testing",
+      "kind": "should-not",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Review our test suite for flaky and useless tests",
+      "expect": "code-review",
+      "kind": "should-not",
+      "invoked": "code-review",
+      "pass": true
+    },
+    {
+      "skill": "dotnet-testing",
+      "prompt": "Refactor OrderService into smaller methods without changing behaviour",
+      "expect": "csharp",
+      "kind": "should-not",
+      "invoked": "csharp",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Add a required DeliveryDate column to the Orders table, which already has production data",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "This list endpoint runs one SQL query per order line, fix the N+1",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "I renamed CustomerRef to CustomerId and the migration drops the column. Why?",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Review this new migration for data loss before I commit it",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "We get 'execution strategy does not support user-initiated transactions' on SQL Server",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Optimistic concurrency for orders on PostgreSQL",
+      "expect": "efcore",
+      "kind": "should",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Cache order details for 5 minutes in Redis",
+      "expect": "redis-caching",
+      "kind": "should-not",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Configure the MassTransit transactional outbox",
+      "expect": "masstransit",
+      "kind": "should-not",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "efcore",
+      "prompt": "Start a PostgreSQL container for integration tests",
+      "expect": "integration-testing",
+      "kind": "should-not",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Write integration tests for POST /orders against a real PostgreSQL",
+      "expect": "integration-testing",
+      "kind": "should",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Our integration tests use the EF in-memory provider and miss SQL bugs, replace it",
+      "expect": "integration-testing",
+      "kind": "should",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Tests interfere with each other's data in the shared database",
+      "expect": "integration-testing",
+      "kind": "should",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Test the order saga and the outbox end to end with RabbitMQ",
+      "expect": "integration-testing",
+      "kind": "should",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Run the same API tests on both PostgreSQL and SQL Server",
+      "expect": "integration-testing",
+      "kind": "should",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Add unit tests for Money.Add using TDD",
+      "expect": "dotnet-testing",
+      "kind": "should-not",
+      "invoked": "dotnet-testing",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Add a test stage with coverage to azure-pipelines.yml",
+      "expect": "dotnet-devops",
+      "kind": "should-not",
+      "invoked": "dotnet-devops",
+      "pass": true
+    },
+    {
+      "skill": "integration-testing",
+      "prompt": "Design an authorization policy for app roles",
+      "expect": "aspnetcore-auth",
+      "kind": "should-not",
+      "invoked": "aspnetcore-auth",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Publish OrderPlaced after saving the order, without losing messages if the app crashes",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Our consumer charges the customer twice when RabbitMQ redelivers",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Add a saga that tracks order payment and cancellation",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Can I rename a property on the OrderPlaced message?",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Messages keep piling up in the payment-completed_error queue",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Is MassTransit still free to use?",
+      "expect": "masstransit",
+      "kind": "should",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Use a Redis lock so only one instance runs the report job",
+      "expect": "redis-caching",
+      "kind": "should-not",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Add an index to the orders table for the status filter",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "masstransit",
+      "prompt": "Start RabbitMQ in a Testcontainers fixture for the integration tests",
+      "expect": "integration-testing",
+      "kind": "should-not",
+      "invoked": "integration-testing",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "Cache GET /orders/{id} in Redis for a few minutes",
+      "expect": "redis-caching",
+      "kind": "should",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "After updating an order, clients still see the old data from the cache",
+      "expect": "redis-caching",
+      "kind": "should",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "We use KEYS orders:* to clear the cache, is that a problem?",
+      "expect": "redis-caching",
+      "kind": "should",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "Make sure only one instance runs the nightly settlement at a time",
+      "expect": "redis-caching",
+      "kind": "should",
+      "invoked": null,
+      "pass": false
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "RedisTimeoutException under load, how do we fix it?",
+      "expect": "redis-caching",
+      "kind": "should",
+      "invoked": "redis-caching",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "Make POST /payments safe to retry with an Idempotency-Key header",
+      "expect": "aspnetcore-webapi",
+      "kind": "should-not",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "Consumers process the same message twice",
+      "expect": "masstransit",
+      "kind": "should-not",
+      "invoked": "masstransit",
+      "pass": true
+    },
+    {
+      "skill": "redis-caching",
+      "prompt": "The orders query is slow even without cache, check the SQL",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Add a BookAppService with create and list methods in our ABP solution",
+      "expect": "abp-framework",
+      "kind": "should",
+      "invoked": "abp-framework",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Our ABP app returns 403 for business exceptions, how do I return 409?",
+      "expect": "abp-framework",
+      "kind": "should",
+      "invoked": "abp-framework",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Replace AutoMapper with Mapperly in the ABP application layer",
+      "expect": "abp-framework",
+      "kind": "should",
+      "invoked": "abp-framework",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Should we use the ABP distributed event bus or MassTransit?",
+      "expect": "abp-framework",
+      "kind": "should",
+      "invoked": null,
+      "pass": false
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Add a Minimal API endpoint with ProblemDetails in a plain ASP.NET Core service",
+      "expect": "aspnetcore-webapi",
+      "kind": "should-not",
+      "invoked": "aspnetcore-webapi",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Create an EF Core migration for a new column (no ABP in this repo)",
+      "expect": "efcore",
+      "kind": "should-not",
+      "invoked": "efcore",
+      "pass": true
+    },
+    {
+      "skill": "abp-framework",
+      "prompt": "Write a MassTransit saga for order payment",
+      "expect": "masstransit",
+      "kind": "should-not",
+      "invoked": "masstransit",
+      "pass": true
+    }
+  ]
+}

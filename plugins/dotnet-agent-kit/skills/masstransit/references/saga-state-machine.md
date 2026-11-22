@@ -118,6 +118,6 @@ public sealed class OrderStateMap(DatabaseProvider provider) : SagaClassMap<Orde
 
 ## Sources
 - [Saga state machines](https://masstransit.io/documentation/patterns/saga/state-machine) — 8.5 — 2026-11-23
-- [Entity Framework saga persistence](https://masstransit.io/documentation/configuration/persistence/entity-framework) — 2026-11-23
-- [Redis saga persistence](https://masstransit.io/documentation/configuration/persistence/redis) — 2026-11-23
+- [Entity Framework saga persistence](https://masstransit.io/configuration/saga-repositories/entity-framework) — 2026-11-23
+- [Redis saga persistence](https://masstransit.io/configuration/saga-repositories/redis) — 2026-11-23
 - [Saga pattern (Azure Architecture Center)](https://learn.microsoft.com/azure/architecture/reference-architectures/saga/saga) — 2026-11-23

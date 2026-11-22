@@ -21,8 +21,8 @@ Typical causes, in order: thread-pool starvation in the app (sync-over-async), l
 - [Convention] Using Redis as the system of record for data you cannot lose without persistence/replication configured.
 
 ## Sources
-- [StackExchange.Redis basics (multiplexer reuse)](https://stackexchange.github.io/StackExchange.Redis/Basics) — 2026-11-23
-- [StackExchange.Redis configuration options](https://stackexchange.github.io/StackExchange.Redis/Configuration) — 2026-11-23
-- [Investigating timeout exceptions](https://stackexchange.github.io/StackExchange.Redis/Timeouts) — 2026-11-23
+- [StackExchange.Redis basics (multiplexer reuse)](https://github.com/StackExchange/StackExchange.Redis/blob/main/docs/Basics.md) — 2026-11-23
+- [StackExchange.Redis configuration options](https://github.com/StackExchange/StackExchange.Redis/blob/main/docs/Configuration.md) — 2026-11-23
+- [Investigating timeout exceptions](https://github.com/StackExchange/StackExchange.Redis/blob/main/docs/Timeouts.md) — 2026-11-23
 - [Distributed caching in ASP.NET Core (Redis)](https://learn.microsoft.com/aspnet/core/performance/caching/distributed) — 2026-11-23
 - [Azure Cache for Redis best practices: connection resilience](https://learn.microsoft.com/azure/azure-cache-for-redis/cache-best-practices-connection) — 2026-11-23

@@ -65,4 +65,4 @@ public sealed class RedisDistributedLock(IConnectionMultiplexer redis)
 - [Redis: distributed locks pattern](https://redis.io/docs/latest/develop/use/patterns/distributed-locks/) — 2026-11-23
 - [Redis SET (NX, PX options)](https://redis.io/docs/latest/commands/set/) — 2026-11-23
 - [Martin Kleppmann: How to do distributed locking (fencing tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html) — 2026-11-23
-- [StackExchange.Redis scripting](https://stackexchange.github.io/StackExchange.Redis/Scripting) — 2026-11-23
+- [StackExchange.Redis scripting](https://github.com/StackExchange/StackExchange.Redis/blob/main/docs/Scripting.md) — 2026-11-23

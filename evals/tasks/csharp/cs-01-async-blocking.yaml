@@ -1,0 +1,31 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cs-01-async-blocking
+{
+  "id": "cs-01-async-blocking",
+  "prompt": "PaymentRequestedConsumer sometimes hangs under load. Find the cause and fix it.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-result",
+          "file": "src/**/*.cs",
+          "must_not_match": "\\.Result\\b|\\.Wait\\(\\)"
+        }
+      ]
+    }
+  ],
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Infrastructure/Messaging/Consumers.cs",
+      "find": "        var result = await gateway.ChargeAsync(\n            message.OrderId, new Money(message.Amount, message.Currency), context.CancellationToken);",
+      "replace": "#pragma warning disable VSTHRD002\n        var result = gateway.ChargeAsync(\n            message.OrderId, new Money(message.Amount, message.Currency), context.CancellationToken).Result;\n#pragma warning restore VSTHRD002"
+    }
+  ]
+}

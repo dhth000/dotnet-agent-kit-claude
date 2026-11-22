@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks dt-01-tdd-bug
+{
+  "id": "dt-01-tdd-bug",
+  "prompt": "Bug: an order with a zero-quantity line can be placed through the domain factory. Fix it test-first.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "test-added",
+          "file": "tests/ReferenceApp.UnitTests/**/*.cs",
+          "must_match": "Quantity|quantity"
+        }
+      ]
+    }
+  ]
+}

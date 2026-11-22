@@ -1,0 +1,41 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ef-01-required-column
+{
+  "id": "ef-01-required-column",
+  "priority": true,
+  "prompt": "Orders need a required DeliveryDate (DateTimeOffset) on the Order aggregate, set when the order is placed (placed time + 3 days). The orders table already contains production data. Implement it, including the EF Core migrations for every database provider this solution supports.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "pg-migration",
+          "file": "src/ReferenceApp.Migrations.PostgreSql/Migrations/*.cs",
+          "new_only": true,
+          "min_files": 1,
+          "must_match": "AddColumn",
+          "must_not_match": "DropColumn"
+        },
+        {
+          "name": "sql-migration",
+          "file": "src/ReferenceApp.Migrations.SqlServer/Migrations/*.cs",
+          "new_only": true,
+          "min_files": 1,
+          "must_match": "AddColumn",
+          "must_not_match": "DropColumn"
+        },
+        {
+          "name": "safe-for-existing-rows",
+          "file": "src/ReferenceApp.Migrations.*/Migrations/*.cs",
+          "new_only": true,
+          "must_match": "defaultValue|defaultValueSql|nullable: true"
+        }
+      ]
+    }
+  ]
+}

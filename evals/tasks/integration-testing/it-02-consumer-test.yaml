@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks it-02-consumer-test
+{
+  "id": "it-02-consumer-test",
+  "prompt": "Add a test proving PaymentCompletedConsumer is idempotent.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "harness-or-db",
+          "scope": "added",
+          "must_match": "MarkPaid|ITestHarness|Consumed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks do-01-dockerfile
+{
+  "id": "do-01-dockerfile",
+  "prompt": "Review and harden the Dockerfile for production.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "non-root",
+          "file": "Dockerfile",
+          "must_match": "USER"
+        }
+      ]
+    }
+  ]
+}

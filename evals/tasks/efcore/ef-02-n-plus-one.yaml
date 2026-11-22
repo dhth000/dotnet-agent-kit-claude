@@ -1,0 +1,48 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ef-02-n-plus-one
+{
+  "id": "ef-02-n-plus-one",
+  "priority": true,
+  "prompt": "OrderService.GetCustomerOrderTotalsAsync is slow for customers with many orders. Make it efficient without changing its results.",
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+      "find": "    public async Task<Guid?> GetOrderOwnerAsync",
+      "replace": "    public async Task<IReadOnlyList<CustomerOrderTotal>> GetCustomerOrderTotalsAsync(Guid customerId, CancellationToken cancellationToken)\n    {\n        var orderIds = await db.Orders.Where(o => o.CustomerId == customerId).Select(o => o.Id).ToListAsync(cancellationToken);\n        var result = new List<CustomerOrderTotal>();\n        foreach (var orderId in orderIds)\n        {\n            var order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, cancellationToken);\n            result.Add(new CustomerOrderTotal(order.Id, order.Lines.Count, order.Total.Amount));\n        }\n\n        return result;\n    }\n\n    public async Task<Guid?> GetOrderOwnerAsync"
+    },
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Orders/OrderModels.cs",
+      "find": "public sealed record OrderLineDto(",
+      "replace": "public sealed record CustomerOrderTotal(Guid OrderId, int LineCount, decimal TotalAmount);\n\npublic sealed record OrderLineDto("
+    }
+  ],
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-query-in-loop",
+          "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+          "must_not_match": "foreach[^}]*await db\\."
+        },
+        {
+          "name": "method-kept",
+          "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+          "must_match": "GetCustomerOrderTotalsAsync"
+        },
+        {
+          "name": "read-only",
+          "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+          "must_match": "GetCustomerOrderTotalsAsync[\\s\\S]{0,600}(AsNoTracking|Select\\()"
+        }
+      ]
+    }
+  ]
+}

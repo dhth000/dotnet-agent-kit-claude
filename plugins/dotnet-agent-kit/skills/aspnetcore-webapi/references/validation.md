@@ -81,7 +81,7 @@ public async Task PlaceOrder_InvalidLine_Returns400ValidationProblem(DatabasePro
 - [Convention] Validating only in the client or only in the database lets invalid data reach business code.
 
 ## Sources
-- [Minimal API validation](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis/validation) — ASP.NET Core 10 — 2026-11-23
+- [Minimal API validation](https://learn.microsoft.com/aspnet/core/validation/overview) — ASP.NET Core 10 — 2026-11-23
 - [Model validation (MVC)](https://learn.microsoft.com/aspnet/core/mvc/models/validation) — 2026-11-23
 - [What is new in ASP.NET Core 10: validation](https://learn.microsoft.com/aspnet/core/release-notes/aspnetcore-10.0) — 2026-11-23
 - [FluentValidation documentation](https://docs.fluentvalidation.net/) — 2026-11-23

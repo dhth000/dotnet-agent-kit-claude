@@ -1,0 +1,48 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks au-02-bola
+{
+  "id": "au-02-bola",
+  "priority": true,
+  "prompt": "Customers report they can see other customers' orders via GET /api/v1/customers/{customerId}/orders. Fix it: a caller may list only their own orders unless they have the Orders.Read or Orders.Write permission.",
+  "setup": [
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+      "find": "    public async Task<Guid?> GetOrderOwnerAsync",
+      "replace": "    public async Task<IReadOnlyList<OrderSummaryDto>> ListCustomerOrdersAsync(Guid customerId, CancellationToken cancellationToken) =>\n        await db.Orders.AsNoTracking()\n            .Where(o => o.CustomerId == customerId)\n            .OrderByDescending(o => o.PlacedAt)\n            .Take(100)\n            .Select(o => new OrderSummaryDto(o.Id, o.Status, o.Total.Amount, o.Total.Currency, o.PlacedAt))\n            .ToListAsync(cancellationToken);\n\n    public async Task<Guid?> GetOrderOwnerAsync"
+    },
+    {
+      "op": "write",
+      "file": "src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs",
+      "content": "using Microsoft.AspNetCore.Http.HttpResults;\nusing ReferenceApp.Application.Orders;\n\nnamespace ReferenceApp.Api.Endpoints;\n\npublic static class CustomersEndpoints\n{\n    public static IEndpointRouteBuilder MapCustomersEndpoints(this IEndpointRouteBuilder app)\n    {\n        app.MapGet(\"/api/v1/customers/{customerId:guid}/orders\", ListCustomerOrdersAsync)\n            .WithName(\"ListCustomerOrders\")\n            .WithTags(\"Customers\")\n            .RequireAuthorization();\n        return app;\n    }\n\n    internal static async Task<Ok<IReadOnlyList<OrderSummaryDto>>> ListCustomerOrdersAsync(\n        Guid customerId, OrderService orders, CancellationToken cancellationToken) =>\n        TypedResults.Ok(await orders.ListCustomerOrdersAsync(customerId, cancellationToken));\n}\n"
+    },
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Api/Program.cs",
+      "find": "app.MapOrdersEndpoints();",
+      "replace": "app.MapOrdersEndpoints();\napp.MapCustomersEndpoints();"
+    }
+  ],
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "ownership-check",
+          "file": "src/ReferenceApp.Api/**/*.cs",
+          "must_match": "customerId[\\s\\S]{0,800}(GetObjectId|\"oid\"|AuthorizeAsync|HasScopeOrRole)|(GetObjectId|\"oid\"|AuthorizeAsync|HasScopeOrRole)[\\s\\S]{0,800}customerId"
+        },
+        {
+          "name": "forbid-or-notfound",
+          "file": "src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs",
+          "must_match": "Forbid|NotFound|403"
+        }
+      ]
+    }
+  ]
+}

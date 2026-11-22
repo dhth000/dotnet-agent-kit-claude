@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks bs-03-tool
+{
+  "id": "bs-03-tool",
+  "prompt": "Make dotnet-ef available to every developer at a pinned version.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "manifest",
+          "file": ".config/dotnet-tools.json",
+          "must_match": "dotnet-ef"
+        }
+      ]
+    }
+  ]
+}

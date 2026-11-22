@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks bs-01-add-package
+{
+  "id": "bs-01-add-package",
+  "prompt": "Add Polly-free retry for the inventory HTTP client using Microsoft.Extensions.Http.Resilience in the Api project.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "cpm",
+          "file": "**/*.csproj",
+          "must_not_match": "PackageReference Include=\"[^\"]+\" Version="
+        }
+      ]
+    }
+  ]
+}

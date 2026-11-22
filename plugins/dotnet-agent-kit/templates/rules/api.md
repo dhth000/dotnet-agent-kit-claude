@@ -36,7 +36,7 @@ Details: skill `aspnetcore-webapi` (auth: `aspnetcore-auth`).
 ## Sources
 - [RFC 9457 Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457) — 2026-11-23
 - [Handle errors in ASP.NET Core APIs](https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api) — ASP.NET Core 10 — 2026-11-23
-- [Minimal API validation](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis/validation) — ASP.NET Core 10 — 2026-11-23
+- [Minimal API validation](https://learn.microsoft.com/aspnet/core/validation/overview) — ASP.NET Core 10 — 2026-11-23
 - [RFC 9110 HTTP Semantics (methods, status codes)](https://www.rfc-editor.org/rfc/rfc9110) — 2026-11-23
 - [ASP.NET API Versioning wiki](https://github.com/dotnet/aspnet-api-versioning/wiki) — 10.x — 2026-11-23
 - [Generate OpenAPI documents](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi) — ASP.NET Core 10 — 2026-11-23

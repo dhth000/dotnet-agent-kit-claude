@@ -1,0 +1,28 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks it-01-endpoint-test
+{
+  "id": "it-01-endpoint-test",
+  "prompt": "Add integration tests for POST /api/v1/orders/{id}/cancel covering 401, 403, 404 and 200.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "tests",
+          "scope": "added",
+          "must_match": "Unauthorized|Forbidden"
+        },
+        {
+          "name": "no-inmemory",
+          "scope": "added",
+          "must_not_match": "UseInMemoryDatabase"
+        }
+      ]
+    }
+  ]
+}

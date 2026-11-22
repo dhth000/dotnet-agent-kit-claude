@@ -141,5 +141,5 @@ public sealed class Order : AggregateRoot
 - [Pattern matching overview](https://learn.microsoft.com/dotnet/csharp/fundamentals/functional/pattern-matching) — C# 14 — 2026-11-23
 - [Implement value objects (.NET microservices guide)](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/implement-value-objects) — 2026-11-23
 - [Best practices for exceptions](https://learn.microsoft.com/dotnet/standard/exceptions/best-practices-for-exceptions) — .NET 10 — 2026-11-23
-- [AutoMapper license change (ABP docs summary)](https://abp.io/docs/latest/release-info/migration-guides/AutoMapper-To-Mapperly) — 2026-11-23
+- [AutoMapper license change (ABP docs summary)](https://abp.io/docs/10.5/release-info/migration-guides/AutoMapper-To-Mapperly) — 2026-11-23
 - Port: SRC_AARON/skills/csharp-coding-standards (SKILL.md, value-objects-and-patterns.md, composition-and-error-handling.md, anti-patterns-and-reflection.md), snapshot 2026-11-23

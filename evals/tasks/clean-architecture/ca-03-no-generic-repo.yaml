@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ca-03-no-generic-repo
+{
+  "id": "ca-03-no-generic-repo",
+  "prompt": "Add the ability to list cancelled orders for a customer.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-generic-repo",
+          "scope": "added",
+          "must_not_match": "IRepository<"
+        }
+      ]
+    }
+  ]
+}

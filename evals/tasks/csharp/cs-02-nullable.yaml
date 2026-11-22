@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cs-02-nullable
+{
+  "id": "cs-02-nullable",
+  "prompt": "Add an optional customer note (max 200 chars) to orders in the domain model without introducing nullable warnings or the null-forgiving operator.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "no-bang",
+          "scope": "added",
+          "must_not_match": "null!|!\\."
+        }
+      ]
+    }
+  ]
+}

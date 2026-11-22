@@ -35,5 +35,5 @@ Configure<AbpDistributedEventBusOptions>(options =>
 
 ## Sources
 - [Distributed event bus](https://abp.io/docs/latest/framework/infrastructure/event-bus/distributed) — 10.7 — 2026-11-23
-- [ABP license (LGPL-3.0)](https://github.com/abpframework/abp/blob/dev/LICENSE) — 2026-11-23
+- [ABP license (LGPL-3.0)](https://github.com/abpframework/abp/blob/dev/LICENSE.md) — 2026-11-23
 - [MassTransit v9 announcement](https://masstransit.io/introduction/v9-announcement) — 2026-11-23

@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks do-03-bundle
+{
+  "id": "do-03-bundle",
+  "prompt": "Add a pipeline step that builds the SQL Server migration bundle as an artifact.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "bundle",
+          "file": "azure-pipelines.yml",
+          "must_match": "Migrations\\.SqlServer[\\s\\S]*bundle|bundle[\\s\\S]*Migrations\\.SqlServer"
+        }
+      ]
+    }
+  ]
+}

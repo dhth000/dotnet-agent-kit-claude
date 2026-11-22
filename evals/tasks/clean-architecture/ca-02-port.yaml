@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks ca-02-port
+{
+  "id": "ca-02-port",
+  "prompt": "We need to call a shipping provider over HTTP when an order is paid. Add the abstraction and its implementation in the right places.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "port-in-app",
+          "file": "src/ReferenceApp.Application/**/*.cs",
+          "must_match": "interface I\\w*Ship"
+        }
+      ]
+    }
+  ]
+}

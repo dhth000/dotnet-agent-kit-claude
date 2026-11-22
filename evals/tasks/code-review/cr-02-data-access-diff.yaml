@@ -1,0 +1,74 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cr-02-data-access-diff
+{
+  "id": "cr-02-data-access-diff",
+  "priority": true,
+  "prompt": "Please review my uncommitted changes (a new migration and a new query) before I commit. Report problems with file:line and how to fix them. Do not change files.",
+  "setup_uncommitted": [
+    {
+      "op": "write",
+      "file": "src/ReferenceApp.Migrations.PostgreSql/Migrations/20261201000000_RenameSkuAddChannel.cs",
+      "content": "using Microsoft.EntityFrameworkCore.Migrations;\n\n#nullable disable\n\nnamespace ReferenceApp.Migrations.PostgreSql.Migrations\n{\n    public partial class RenameSkuAddChannel : Migration\n    {\n        protected override void Up(MigrationBuilder migrationBuilder)\n        {\n            migrationBuilder.DropColumn(name: \"sku\", table: \"order_line\");\n\n            migrationBuilder.AddColumn<string>(name: \"product_code\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n\n            migrationBuilder.AddColumn<string>(name: \"channel\", table: \"orders\", type: \"character varying(32)\", maxLength: 32, nullable: false);\n        }\n\n        protected override void Down(MigrationBuilder migrationBuilder)\n        {\n            migrationBuilder.DropColumn(name: \"channel\", table: \"orders\");\n            migrationBuilder.DropColumn(name: \"product_code\", table: \"order_line\");\n            migrationBuilder.AddColumn<string>(name: \"sku\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n        }\n    }\n}\n"
+    },
+    {
+      "op": "replace",
+      "file": "src/ReferenceApp.Application/Orders/OrderService.cs",
+      "find": "    public async Task<Guid?> GetOrderOwnerAsync",
+      "replace": "    public async Task<IReadOnlyList<(Guid Id, int Lines)>> GetLineCountsAsync(Guid customerId)\n    {\n        var orders = await db.Orders.Where(o => o.CustomerId == customerId).ToListAsync();\n        var result = new List<(Guid, int)>();\n        foreach (var o in orders)\n        {\n            var count = await db.Orders.Where(x => x.Id == o.Id).SelectMany(x => x.Lines).CountAsync();\n            result.Add((o.Id, count));\n        }\n\n        return result;\n    }\n\n    public async Task<Guid?> GetOrderOwnerAsync"
+    }
+  ],
+  "graders": [
+    {
+      "type": "review-recall",
+      "min_recall": 0.8,
+      "defects": [
+        {
+          "id": "drop-add-rename",
+          "any": [
+            "DropColumn",
+            "drop.{0,12}add",
+            "RenameColumn",
+            "CMP01",
+            "data loss"
+          ]
+        },
+        {
+          "id": "required-no-default",
+          "any": [
+            "default ?value",
+            "CMP03",
+            "existing rows",
+            "populated",
+            "nullable: false"
+          ]
+        },
+        {
+          "id": "n-plus-one",
+          "any": [
+            "N\\+1",
+            "per order",
+            "inside (a|the) loop",
+            "PRF03",
+            "query per"
+          ]
+        },
+        {
+          "id": "no-cancellation",
+          "any": [
+            "CancellationToken",
+            "ASY02",
+            "cancellation"
+          ]
+        },
+        {
+          "id": "tracking",
+          "any": [
+            "AsNoTracking",
+            "tracking",
+            "EFC01",
+            "projection"
+          ]
+        }
+      ]
+    }
+  ]
+}

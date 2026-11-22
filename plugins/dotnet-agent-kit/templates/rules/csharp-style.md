@@ -43,7 +43,7 @@ Details: skill `csharp` (also `dotnet-build-setup` for analyzers).
 - [Nullable reference types](https://learn.microsoft.com/dotnet/csharp/nullable-references) — C# 14 — 2026-11-23
 - [Async best practices (ASP.NET Core)](https://learn.microsoft.com/aspnet/core/fundamentals/best-practices) — ASP.NET Core 10 — 2026-11-23
 - [CA2016: Forward the CancellationToken](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2016) — .NET 10 — 2026-11-23
-- [vs-threading analyzers (VSTHRD002/100/200)](https://github.com/microsoft/vs-threading/blob/main/doc/analyzers/index.md) — 18.12 — 2026-11-23
+- [vs-threading analyzers (VSTHRD002/100/200)](https://microsoft.github.io/vs-threading/analyzers/index.html) — 18.12 — 2026-11-23
 - [TimeProvider](https://learn.microsoft.com/dotnet/standard/datetime/timeprovider-overview) — .NET 10 — 2026-11-23
 - [Dependency injection guidelines](https://learn.microsoft.com/dotnet/core/extensions/dependency-injection-guidelines) — .NET 10 — 2026-11-23
 - [Options pattern](https://learn.microsoft.com/dotnet/core/extensions/options) — .NET 10 — 2026-11-23

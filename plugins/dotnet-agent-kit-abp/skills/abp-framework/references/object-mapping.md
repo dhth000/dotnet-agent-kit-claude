@@ -26,6 +26,6 @@ Usage stays `ObjectMapper.Map<Book, BookDto>(book)`; two-way mappings derive fro
 
 ## Sources
 - [Object to object mapping](https://abp.io/docs/latest/framework/infrastructure/object-to-object-mapping) — 10.7 — 2026-11-23
-- [Migration guide: AutoMapper to Mapperly](https://abp.io/docs/latest/release-info/migration-guides/AutoMapper-To-Mapperly) — 2026-11-23
+- [Migration guide: AutoMapper to Mapperly](https://abp.io/docs/10.5/release-info/migration-guides/AutoMapper-To-Mapperly) — 2026-11-23
 - [LuckyPenny AutoMapper integration](https://abp.io/docs/latest/framework/infrastructure/luckypenny-automapper) — 2026-11-23
 - [Mapperly documentation](https://mapperly.riok.app/docs/intro/) — 2026-11-23

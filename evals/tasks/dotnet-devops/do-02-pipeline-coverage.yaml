@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks do-02-pipeline-coverage
+{
+  "id": "do-02-pipeline-coverage",
+  "prompt": "Make the Azure pipeline fail when tests fail and publish coverage.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "coverage",
+          "file": "azure-pipelines.yml",
+          "must_match": "PublishCodeCoverageResults@2"
+        }
+      ]
+    }
+  ]
+}

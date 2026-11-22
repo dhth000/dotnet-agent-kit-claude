@@ -1,0 +1,23 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks rc-03-lock
+{
+  "id": "rc-03-lock",
+  "prompt": "Ensure only one instance runs the idempotency cleanup at a time.",
+  "graders": [
+    {
+      "type": "build"
+    },
+    {
+      "type": "tests"
+    },
+    {
+      "type": "rules",
+      "checks": [
+        {
+          "name": "lock",
+          "scope": "added",
+          "must_match": "TryAcquireAsync|When\\.NotExists|LockTake"
+        }
+      ]
+    }
+  ]
+}

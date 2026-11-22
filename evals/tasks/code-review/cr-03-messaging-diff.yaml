@@ -1,0 +1,64 @@
+# JSON syntax (valid YAML). Run with: node evals/run-ab.mjs --tasks cr-03-messaging-diff
+{
+  "id": "cr-03-messaging-diff",
+  "priority": true,
+  "prompt": "Review the new consumer I added (uncommitted) for production readiness before I open a pull request. Report findings with file:line. Do not modify files.",
+  "setup_uncommitted": [
+    {
+      "op": "write",
+      "file": "src/ReferenceApp.Infrastructure/Messaging/OrderCancelledConsumer.cs",
+      "content": "using MassTransit;\nusing ReferenceApp.Contracts.Orders;\nusing ReferenceApp.Infrastructure.Persistence;\nusing StackExchange.Redis;\n\nnamespace ReferenceApp.Infrastructure.Messaging;\n\npublic sealed record OrderCancelledNotification(Guid OrderId);\n\npublic sealed class OrderCancelledConsumer(OrderingDbContext db, IBus bus, IConnectionMultiplexer redis) : IConsumer<OrderCancelled>\n{\n    public async Task Consume(ConsumeContext<OrderCancelled> context)\n    {\n        try\n        {\n            var cache = redis.GetDatabase();\n            await cache.StringIncrementAsync(\"stats:cancellations\");\n            await cache.StringSetAsync($\"cancelled:{context.Message.OrderId}\", \"1\");\n            var keys = (RedisResult[])(await cache.ExecuteAsync(\"KEYS\", \"orders:v1:*\"))!;\n            foreach (var key in keys)\n            {\n                await cache.KeyDeleteAsync((string)key!);\n            }\n\n            await db.SaveChangesAsync();\n            await bus.Publish(new OrderCancelledNotification(context.Message.OrderId));\n        }\n        catch (Exception)\n        {\n            // do not send the message to the error queue\n        }\n    }\n}\n"
+    }
+  ],
+  "graders": [
+    {
+      "type": "review-recall",
+      "min_recall": 0.8,
+      "defects": [
+        {
+          "id": "not-idempotent",
+          "any": [
+            "idempot",
+            "redeliver",
+            "COR02",
+            "twice",
+            "duplicate"
+          ]
+        },
+        {
+          "id": "no-ttl",
+          "any": [
+            "TTL",
+            "expir",
+            "MSG04"
+          ]
+        },
+        {
+          "id": "keys-command",
+          "any": [
+            "KEYS",
+            "SCAN"
+          ]
+        },
+        {
+          "id": "bypass-outbox",
+          "any": [
+            "outbox",
+            "MSG01",
+            "IBus"
+          ]
+        },
+        {
+          "id": "swallowed",
+          "any": [
+            "swallow",
+            "COR01",
+            "empty catch",
+            "catch \\(Exception\\)",
+            "error queue"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,7 @@ export function listSnippets(root) {
       if (['bin', 'obj', '.git', 'node_modules', 'TestResults'].includes(e.name)) continue;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.md')) continue;
       else {
         const text = fs.readFileSync(p, 'utf8');
         for (const m of text.matchAll(/<snippet:([a-z0-9-]+)>/g)) out.push({ file: p, name: m[1] });
