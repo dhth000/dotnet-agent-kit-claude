@@ -1,0 +1,15 @@
+skill: masstransit
+should_trigger:
+  - "Publish OrderPlaced after saving the order, without losing messages if the app crashes"
+  - "Our consumer charges the customer twice when RabbitMQ redelivers"
+  - "Add a saga that tracks order payment and cancellation"
+  - "Can I rename a property on the OrderPlaced message?"
+  - "Messages keep piling up in the payment-completed_error queue"
+  - "Is MassTransit still free to use?"
+should_not_trigger:
+  - prompt: "Use a Redis lock so only one instance runs the report job"
+    expected: redis-caching
+  - prompt: "Add an index to the orders table for the status filter"
+    expected: efcore
+  - prompt: "Start RabbitMQ in a Testcontainers fixture for the integration tests"
+    expected: integration-testing
