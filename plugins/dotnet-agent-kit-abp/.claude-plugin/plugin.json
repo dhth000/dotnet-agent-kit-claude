@@ -1,0 +1,11 @@
+{
+  "name": "dotnet-agent-kit-abp",
+  "displayName": ".NET Agent Kit: ABP add-on",
+  "version": "0.1.0",
+  "description": "Optional ABP Framework skill and rule overrides for repositories that reference Volo.Abp.* packages. Requires the dotnet-agent-kit plugin.",
+  "author": {
+    "name": "dotnet-agent-kit maintainers"
+  },
+  "license": "MIT",
+  "keywords": ["dotnet", "abp"]
+}

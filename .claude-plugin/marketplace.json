@@ -1,0 +1,28 @@
+{
+  "name": "dotnet-agent-kit-claude",
+  "owner": {
+    "name": "dotnet-agent-kit maintainers"
+  },
+  "metadata": {
+    "description": "Rules, skills, agents and hooks for C#/.NET services: ASP.NET Core, EF Core (PostgreSQL/SQL Server), Redis, MassTransit, xUnit, Testcontainers, Docker, Azure Pipelines.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "dotnet-agent-kit",
+      "source": "./plugins/dotnet-agent-kit",
+      "description": "Core kit: 12 skills, 7 agents, 7 hooks, C# LSP and project rule templates for Clean Architecture .NET services (no CQRS/mediator).",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["dotnet", "csharp", "aspnetcore", "efcore", "masstransit", "xunit", "testcontainers"]
+    },
+    {
+      "name": "dotnet-agent-kit-abp",
+      "source": "./plugins/dotnet-agent-kit-abp",
+      "description": "Optional ABP Framework add-on: abp-framework skill and rule overrides. Install only in repositories that reference Volo.Abp.* packages.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["dotnet", "abp"]
+    }
+  ]
+}

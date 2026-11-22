@@ -1,0 +1,11 @@
+{
+  "name": "dotnet-agent-kit",
+  "displayName": ".NET Agent Kit",
+  "version": "0.1.0",
+  "description": "Skills, review agents, safety hooks and C# LSP for C#/.NET services built with ASP.NET Core, EF Core, Redis, MassTransit, xUnit v3 and Testcontainers.",
+  "author": {
+    "name": "dotnet-agent-kit maintainers"
+  },
+  "license": "MIT",
+  "keywords": ["dotnet", "csharp", "aspnetcore", "efcore", "masstransit", "xunit", "testcontainers", "clean-architecture"]
+}
