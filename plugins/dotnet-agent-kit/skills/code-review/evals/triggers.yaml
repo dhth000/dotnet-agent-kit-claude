@@ -1,0 +1,14 @@
+skill: code-review
+should_trigger:
+  - "Review my changes before I open a PR"
+  - "Do a security review of this branch"
+  - "Audit this repository and give me the top 10 risks"
+  - "Check the quality of our test suite"
+  - "Create the pull request for this branch"
+should_not_trigger:
+  - prompt: "Fix the N+1 query in OrderService"
+    expected: efcore
+  - prompt: "Write tests for the new refund feature"
+    expected: dotnet-testing
+  - prompt: "Configure JWT bearer authentication"
+    expected: aspnetcore-auth
