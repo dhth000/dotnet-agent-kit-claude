@@ -86,4 +86,4 @@ public static DbContextOptionsBuilder UseOrderingDatabase(
 - [Complex types](https://learn.microsoft.com/ef/core/what-is-new/ef-core-8.0/whatsnew#value-objects-using-complex-types) — 2026-11-23
 - [Backing fields](https://learn.microsoft.com/ef/core/modeling/backing-field) — 2026-11-23
 - [Testing without your production database: in-memory limitations](https://learn.microsoft.com/ef/core/testing/testing-without-the-database#inmemory-provider) — 2026-11-23
-- Port: SRC_AARON/skills/efcore-patterns/SKILL.md (NoTracking, lifetime, pitfalls; Aspire migration service replaced by migration bundles) (snapshot 2026-11-23)
+- Port: SRC_AARON/skills/efcore-patterns/SKILL.md (NoTracking, lifetime, pitfalls; orchestrator-hosted migration service replaced by migration bundles) (snapshot 2026-11-23)

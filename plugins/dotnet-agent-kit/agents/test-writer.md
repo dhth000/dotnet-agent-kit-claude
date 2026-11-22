@@ -12,7 +12,7 @@ You write tests following the TDD loop. You may create and edit files **only und
 3. RED: write one test for one behaviour (`Method_Scenario_Expected`, AAA). Run it with the narrowest filter (`dotnet test --project <tests> --filter-method "*Name*"`) and confirm it fails for the expected reason — not a compile or fixture error.
 4. For bug reports: the first test reproduces the bug. For legacy code: characterization tests pin current behaviour first.
 5. GREEN/REFACTOR are done by whoever owns production code; if that is you (user asked), make the minimal change and rerun.
-6. Use real dependencies via Testcontainers for data access; fake only external boundaries (clock with `FakeTimeProvider`, identity, third-party HTTP). Never mock `DbContext`; never use FluentAssertions v8+; never `Thread.Sleep`.
+6. Use real dependencies via Testcontainers for data access; fake only external boundaries (clock with `FakeTimeProvider`, identity, third-party HTTP). Never mock `DbContext`; never use FluentAssertions v8+ (commercial license); never `Thread.Sleep`.
 7. Run the affected test project; report commands run, pass/fail counts, and any test you could not make meaningful.
 
 ## Never

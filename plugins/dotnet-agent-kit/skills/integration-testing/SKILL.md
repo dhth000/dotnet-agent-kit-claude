@@ -99,7 +99,7 @@ public sealed class ReferenceAppFactory(
 - [Convention] Keep one end-to-end test through the real broker; test consumer/saga logic with the harness.
 
 ## Pitfalls
-- [Official] `Version="*"` / floating package versions for Testcontainers make CI non-reproducible; use CPM.
+- [Official] Wildcard (`*`) or floating package versions for Testcontainers make CI non-reproducible; use CPM.
 - [Official] EF Core in-memory provider hides SQL translation errors, constraints and transactions.
 - [Convention] Two app instances sharing one RabbitMQ vhost consume each other's messages; use one vhost per instance.
 - [Convention] MassTransit's EF outbox caches table metadata statically: two providers with different naming conventions cannot share one process (observed in the ReferenceApp).

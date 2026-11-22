@@ -1,0 +1,65 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: samples/ReferenceApp/global.json
+      - name: Validate kit (structure, frontmatter, labels, sources, banned content, snippets)
+        run: node scripts/validate-kit.mjs --check-urls
+      - name: Check snippets against ReferenceApp
+        run: node scripts/check-snippets.mjs
+      - name: Static trigger check
+        run: node scripts/eval-triggers.mjs
+      - name: Hook tests (bash + pwsh)
+        run: node tests/hooks/run-hook-tests.mjs
+      - name: Installer tests (bash + pwsh)
+        run: node tests/installer/run-installer-tests.mjs
+
+  reference-app:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [PostgreSql, SqlServer]
+    defaults:
+      run:
+        working-directory: samples/ReferenceApp
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: samples/ReferenceApp/global.json
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('samples/ReferenceApp/Directory.Packages.props') }}
+      - run: dotnet tool restore && dotnet restore ReferenceApp.slnx
+      - run: dotnet format ReferenceApp.slnx --verify-no-changes --no-restore
+      - name: Build (CI=true -> warnings are errors)
+        run: dotnet build ReferenceApp.slnx -c Release --no-restore
+      - name: Test (unit, architecture, integration with Testcontainers)
+        run: dotnet test --solution ReferenceApp.slnx -c Release --no-build --report-trx --coverage --coverage-output-format cobertura --results-directory ${{ runner.temp }}/tests
+        env:
+          REFERENCEAPP_TEST_PROVIDERS: ${{ matrix.provider }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ matrix.provider }}
+          path: ${{ runner.temp }}/tests

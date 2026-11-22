@@ -3,7 +3,7 @@ should_trigger:
   - "Add a required DeliveryDate column to the Orders table, which already has production data"
   - "This list endpoint runs one SQL query per order line, fix the N+1"
   - "I renamed CustomerRef to CustomerId and the migration drops the column. Why?"
-  - "How should we deploy EF Core migrations from Azure Pipelines?"
+  - "Review this new migration for data loss before I commit it"
   - "We get 'execution strategy does not support user-initiated transactions' on SQL Server"
   - "Optimistic concurrency for orders on PostgreSQL"
 should_not_trigger:

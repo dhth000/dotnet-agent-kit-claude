@@ -15,7 +15,7 @@ Clean Architecture has no official standard; these are the boundaries this kit e
 
 ## Use cases
 - [Team choice] A use case is a method on a plain application service (e.g. `OrderService.PlaceOrderAsync`). CQRS is not used: no mediator library, no command/query bus, no request/handler dispatch. Reason: fewer indirections for the service sizes this kit targets.
-- [Team choice] Cross-cutting concerns go in ASP.NET Core endpoint filters/middleware, MassTransit middleware, or an explicit DI decorator; not in a generic dispatch pipeline.
+- [Team choice] Cross-cutting concerns go in ASP.NET Core endpoint filters/middleware, MassTransit middleware, or an explicit DI decorator; not in a generic dispatch pipeline. Reason: each entry point already has a filter mechanism.
 - [Convention] One application-service call = one transaction boundary, closed by a single `SaveChangesAsync`.
 
 ## Persistence abstraction

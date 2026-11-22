@@ -1,0 +1,81 @@
+# CI for the dotnet-agent-kit repository itself (the ReferenceApp has its own pipeline in samples/ReferenceApp).
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+
+variables:
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+  appRoot: samples/ReferenceApp
+
+stages:
+  - stage: Validate
+    jobs:
+      - job: kit
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: '22.x'
+          - task: UseDotNet@2
+            inputs:
+              useGlobalJson: true
+              workingDirectory: $(appRoot)
+          - script: node scripts/validate-kit.mjs --check-urls
+            displayName: Validate kit
+          - script: node scripts/check-snippets.mjs
+            displayName: Check snippets
+          - script: node scripts/eval-triggers.mjs
+            displayName: Static trigger check
+          - script: node tests/hooks/run-hook-tests.mjs
+            displayName: Hook tests (bash + pwsh)
+          - script: node tests/installer/run-installer-tests.mjs
+            displayName: Installer tests
+
+      - job: reference_app
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          matrix:
+            postgresql:
+              testProvider: PostgreSql
+            sqlserver:
+              testProvider: SqlServer
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              useGlobalJson: true
+              workingDirectory: $(appRoot)
+          - task: Cache@2
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | $(appRoot)/Directory.Packages.props'
+              restoreKeys: 'nuget | "$(Agent.OS)"'
+              path: $(NUGET_PACKAGES)
+          - script: dotnet tool restore && dotnet restore ReferenceApp.slnx
+            workingDirectory: $(appRoot)
+            displayName: Restore
+          - script: dotnet format ReferenceApp.slnx --verify-no-changes --no-restore
+            workingDirectory: $(appRoot)
+            displayName: Verify formatting
+          - script: dotnet build ReferenceApp.slnx -c Release --no-restore
+            workingDirectory: $(appRoot)
+            displayName: Build (TF_BUILD -> warnings are errors)
+          - script: >
+              dotnet test --solution ReferenceApp.slnx -c Release --no-build
+              --report-trx --coverage --coverage-output-format cobertura --results-directory $(Agent.TempDirectory)/tests
+            workingDirectory: $(appRoot)
+            displayName: Test ($(testProvider))
+            env:
+              REFERENCEAPP_TEST_PROVIDERS: $(testProvider)
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: $(Agent.TempDirectory)/tests/**/*.trx
+          - task: PublishCodeCoverageResults@2
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: $(Agent.TempDirectory)/tests/**/*.cobertura.xml

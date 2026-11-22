@@ -9,7 +9,7 @@ Labels as in `csharp-style.md`.
 
 ## Framework
 - [Team choice] Use xUnit v3 (`xunit.v3.mtp-v2`) on Microsoft Testing Platform for new test projects. Reason: one framework across repos; v2 projects get migrated.
-- [Team choice] Assert with `Assert` or Shouldly. Do not add FluentAssertions v8+: it requires a commercial license for commercial use.
+- [Team choice] Assert with `Assert` or Shouldly. Do not add FluentAssertions v8+. Reason: it requires a commercial license for commercial use.
 - [Official] Pass `TestContext.Current.CancellationToken` to async calls in tests.
 
 ## Workflow
