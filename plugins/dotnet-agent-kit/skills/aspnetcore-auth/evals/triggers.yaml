@@ -1,0 +1,14 @@
+skill: aspnetcore-auth
+should_trigger:
+  - "Protect the cancel endpoint so only the order owner or an Orders.Write app role can call it"
+  - "We get 403 even though the token has the roles claim"
+  - "Configure the API to accept Microsoft Entra ID tokens"
+  - "Our background worker needs to call the billing API with its own identity"
+  - "How do I fake an authenticated user in WebApplicationFactory tests?"
+should_not_trigger:
+  - prompt: "Return 409 problem details when an order is already paid"
+    expected: aspnetcore-webapi
+  - prompt: "Review this PR diff for security issues before I open the PR"
+    expected: code-review
+  - prompt: "Add rate limiting to the public endpoints"
+    expected: aspnetcore-webapi

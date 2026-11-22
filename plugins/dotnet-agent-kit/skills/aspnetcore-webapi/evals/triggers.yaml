@@ -1,0 +1,17 @@
+skill: aspnetcore-webapi
+should_trigger:
+  - "Add a GET /orders/{id}/lines endpoint with proper status codes and OpenAPI metadata"
+  - "Make all API errors return RFC 9457 problem details"
+  - "Validation errors should come back as 400 with field errors"
+  - "Introduce v2 of the orders API without breaking v1 clients"
+  - "Our POST /payments sometimes creates duplicates when clients retry"
+  - "The payment gateway HttpClient has no timeout or retry"
+should_not_trigger:
+  - prompt: "Protect this endpoint with an Entra ID app role"
+    expected: aspnetcore-auth
+  - prompt: "This endpoint query is slow, it loads all orders then filters in memory"
+    expected: efcore
+  - prompt: "Cache GET /orders/{id} in Redis"
+    expected: redis-caching
+  - prompt: "Write an integration test for POST /orders with WebApplicationFactory"
+    expected: integration-testing
