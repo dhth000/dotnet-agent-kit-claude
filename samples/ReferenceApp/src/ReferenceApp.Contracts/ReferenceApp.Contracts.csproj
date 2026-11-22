@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Message contracts only: immutable records, no behaviour, no package references. -->
+</Project>

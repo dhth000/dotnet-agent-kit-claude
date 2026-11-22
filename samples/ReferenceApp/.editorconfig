@@ -1,0 +1,50 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+
+[*.{csproj,props,targets,json,yml,yaml,xml}]
+indent_size = 2
+
+[*.cs]
+# <snippet:build-editorconfig-core>
+csharp_style_namespace_declarations = file_scoped:error
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+csharp_prefer_braces = true:warning
+dotnet_sort_system_directives_first = true
+
+# Async + threading: these are bugs, not style
+dotnet_diagnostic.VSTHRD002.severity = error   # sync wait on Task (.Result/.Wait())
+dotnet_diagnostic.VSTHRD100.severity = error   # async void
+dotnet_diagnostic.VSTHRD103.severity = warning # sync call when async exists
+dotnet_diagnostic.VSTHRD111.severity = none    # ConfigureAwait not needed in ASP.NET Core apps
+dotnet_diagnostic.CA2007.severity = none       # same as above
+dotnet_diagnostic.CA1849.severity = warning    # call async methods when in an async method
+dotnet_diagnostic.CA2016.severity = warning    # forward the CancellationToken
+# Security
+dotnet_diagnostic.CA2100.severity = warning    # review SQL for injection
+dotnet_diagnostic.CA5359.severity = error      # do not disable certificate validation
+dotnet_diagnostic.EF1002.severity = error      # interpolated string in FromSqlRaw/ExecuteSqlRaw
+# </snippet:build-editorconfig-core>
+
+# App (not a reusable library): these library-oriented rules add noise
+dotnet_diagnostic.CA1848.severity = suggestion # LoggerMessage delegates: adopt on hot paths only
+dotnet_diagnostic.CA1515.severity = none       # "make public types internal" does not fit WebApplicationFactory/tests
+dotnet_diagnostic.CA1716.severity = none
+
+# Generated EF Core migrations are never hand-edited
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+[tests/**.cs]
+# Test names follow Method_Scenario_Expected and async tests do not end in Async
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.VSTHRD200.severity = none
+dotnet_diagnostic.CA2234.severity = none
+dotnet_diagnostic.CA1861.severity = none

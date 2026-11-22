@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ReferenceApp.Domain/ReferenceApp.Domain.csproj" />
+    <Project Path="src/ReferenceApp.Contracts/ReferenceApp.Contracts.csproj" />
+    <Project Path="src/ReferenceApp.Application/ReferenceApp.Application.csproj" />
+    <Project Path="src/ReferenceApp.Infrastructure/ReferenceApp.Infrastructure.csproj" />
+    <Project Path="src/ReferenceApp.Migrations.PostgreSql/ReferenceApp.Migrations.PostgreSql.csproj" />
+    <Project Path="src/ReferenceApp.Migrations.SqlServer/ReferenceApp.Migrations.SqlServer.csproj" />
+    <Project Path="src/ReferenceApp.Api/ReferenceApp.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ReferenceApp.UnitTests/ReferenceApp.UnitTests.csproj" />
+    <Project Path="tests/ReferenceApp.IntegrationTests/ReferenceApp.IntegrationTests.csproj" />
+    <Project Path="tests/ReferenceApp.ArchitectureTests/ReferenceApp.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

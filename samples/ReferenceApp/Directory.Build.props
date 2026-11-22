@@ -1,0 +1,13 @@
+<Project>
+  <!-- <snippet:build-directory-build-props> -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Local builds stay fast and forgiving; CI (GitHub Actions sets CI, Azure Pipelines sets TF_BUILD) fails on any warning. -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true' Or '$(TF_BUILD)' == 'True'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!-- </snippet:build-directory-build-props> -->
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ReferenceApp.Domain\ReferenceApp.Domain.csproj" />
+    <ProjectReference Include="..\ReferenceApp.Contracts\ReferenceApp.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- [Team choice] Application uses EF Core abstractions (DbSet/IQueryable) through IOrderingDbContext
+         instead of a generic repository. It never references ReferenceApp.Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+  </ItemGroup>
+</Project>

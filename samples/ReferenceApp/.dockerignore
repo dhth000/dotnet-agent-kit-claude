@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/TestResults/
+**/.git
+**/.env*
+**/secrets.json
+**/*.pfx
+**/*.pem
+**/*.key
+tests/
+Dockerfile*
+compose*.yaml

@@ -1,0 +1,64 @@
+# Local development dependencies. Secrets come from a git-ignored .env file (see README), never from this file.
+# <snippet:compose-dev-dependencies>
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: referenceapp
+      POSTGRES_USER: referenceapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U referenceapp -d referenceapp"]
+      interval: 5s
+      retries: 10
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: ["sqlserver"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env}
+    ports: ["1433:1433"]
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      target: migrations
+    entrypoint: ["/bundle/efbundle-postgresql", "--connection", "Host=postgres;Database=referenceapp;Username=referenceapp;Password=${POSTGRES_PASSWORD}"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build:
+      context: .
+      target: final
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Provider: PostgreSql
+      Database__ConnectionString: Host=postgres;Database=referenceapp;Username=referenceapp;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: redis:6379
+      Messaging__RabbitMqUri: amqp://guest:guest@rabbitmq:5672/
+      Jwt__Authority: ${JWT_AUTHORITY:-https://login.microsoftonline.com/common/v2.0}
+    ports: ["8080:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+# </snippet:compose-dev-dependencies>

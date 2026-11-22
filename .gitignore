@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+TestResults/
+.env
+.env.*
+!.env.example
+evals/results/**/workdirs/
+.review/
+*.trx

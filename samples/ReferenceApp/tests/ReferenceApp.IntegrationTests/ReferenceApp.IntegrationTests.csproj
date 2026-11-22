@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ReferenceApp.Api\ReferenceApp.Api.csproj" />
+    <ProjectReference Include="..\..\src\ReferenceApp.Migrations.PostgreSql\ReferenceApp.Migrations.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\ReferenceApp.Migrations.SqlServer\ReferenceApp.Migrations.SqlServer.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Testcontainers.Redis" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="Respawn" />
+  </ItemGroup>
+</Project>

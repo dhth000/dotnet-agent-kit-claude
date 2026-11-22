@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Migrations assembly for one provider. Generated files under Migrations/ are never edited after commit. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ReferenceApp.Infrastructure\ReferenceApp.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
