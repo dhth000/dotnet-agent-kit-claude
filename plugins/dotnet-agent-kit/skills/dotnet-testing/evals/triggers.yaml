@@ -1,0 +1,14 @@
+skill: dotnet-testing
+should_trigger:
+  - "Fix the bug where cancelling a paid order succeeds; do it test-first"
+  - "Run only the OrderTests class"
+  - "Create a unit test project for the Domain layer"
+  - "Upgrade our test projects from xunit 2 to xunit v3"
+  - "Which methods are risky according to CRAP score?"
+should_not_trigger:
+  - prompt: "Spin up PostgreSQL with Testcontainers for the API tests"
+    expected: integration-testing
+  - prompt: "Review our test suite for flaky and useless tests"
+    expected: code-review
+  - prompt: "Refactor OrderService into smaller methods without changing behaviour"
+    expected: csharp
