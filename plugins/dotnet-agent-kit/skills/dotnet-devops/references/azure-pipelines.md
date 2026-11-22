@@ -86,6 +86,7 @@ stages:
 
           - script: |
               dotnet tool restore
+              dotnet restore src/ReferenceApp.Migrations.PostgreSql -r linux-x64
               dotnet ef migrations bundle --project src/ReferenceApp.Migrations.PostgreSql \
                 --startup-project src/ReferenceApp.Migrations.PostgreSql \
                 --self-contained -r linux-x64 -o $(Build.ArtifactStagingDirectory)/efbundle-postgresql
@@ -126,6 +127,7 @@ stages:
 - [Official] `PublishTestResults@2` with the wrong `testResultsFormat` silently publishes nothing.
 - [Official] Cache keys without the lock/props file make the cache stale forever.
 - [Official] Windows-hosted agents cannot run Linux containers (Testcontainers fail).
+- [Convention] In Git Bash, `/t:PublishContainer` and container paths like `/bundle/...` are rewritten as Windows paths; use `-t:PublishContainer` and `MSYS_NO_PATHCONV=1` (hit while verifying the ReferenceApp).
 - [Convention] Running integration tests for two providers in one process (shared static state) instead of a matrix.
 
 ## Sources

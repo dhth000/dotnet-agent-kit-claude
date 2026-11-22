@@ -1,6 +1,6 @@
 # SDK container publishing
 
-Since .NET 7, `dotnet publish /t:PublishContainer` builds an OCI image without a Dockerfile (Docker/Podman needed only to run it).
+Since .NET 7, `dotnet publish -t:PublishContainer` builds an OCI image without a Dockerfile (Docker/Podman needed only to run it).
 
 <!-- snippet: samples/ReferenceApp/src/ReferenceApp.Api/ReferenceApp.Api.csproj#sdk-container-properties -->
 ```xml
@@ -17,12 +17,12 @@ Since .NET 7, `dotnet publish /t:PublishContainer` builds an OCI image without a
 
 ```bash
 # local daemon
-dotnet publish src/ReferenceApp.Api -c Release /t:PublishContainer -p:ContainerImageTag=dev
+dotnet publish src/ReferenceApp.Api -c Release -t:PublishContainer -p:ContainerImageTag=dev
 # no daemon (CI agent without Docker): tarball, load or scan later
-dotnet publish src/ReferenceApp.Api -c Release /t:PublishContainer \
+dotnet publish src/ReferenceApp.Api -c Release -t:PublishContainer \
   -p:ContainerArchiveOutputPath=artifacts/referenceapp-api.tar.gz -p:ContainerImageTag=$(Build.BuildId)
 # push to a registry
-dotnet publish src/ReferenceApp.Api -c Release /t:PublishContainer \
+dotnet publish src/ReferenceApp.Api -c Release -t:PublishContainer \
   -p:ContainerRegistry=myregistry.azurecr.io -p:ContainerImageTags='"1.4.0;latest"'
 ```
 

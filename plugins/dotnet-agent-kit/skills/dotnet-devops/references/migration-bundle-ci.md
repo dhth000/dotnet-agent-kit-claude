@@ -5,6 +5,7 @@ A migration bundle (`efbundle`) is a self-contained executable that applies pend
 ## Build (CI, package stage)
 ```bash
 dotnet tool restore
+dotnet restore src/ReferenceApp.Migrations.PostgreSql -r linux-x64   # bundle needs RID-specific assets
 dotnet ef migrations bundle --project src/ReferenceApp.Migrations.PostgreSql \
   --startup-project src/ReferenceApp.Migrations.PostgreSql \
   --self-contained -r linux-x64 -o $(Build.ArtifactStagingDirectory)/efbundle-postgresql

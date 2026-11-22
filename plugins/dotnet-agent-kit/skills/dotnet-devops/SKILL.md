@@ -1,6 +1,6 @@
 ---
 name: dotnet-devops
-description: "Containerize and ship .NET services: multi-stage Dockerfiles (chiseled, non-root, .dockerignore, health), SDK container publishing (dotnet publish /t:PublishContainer), docker compose for local PostgreSQL/SQL Server/Redis/RabbitMQ, Azure Pipelines multi-stage YAML (NuGet cache, dotnet format gate, analyzers as errors, tests with coverage, Testcontainers on Microsoft-hosted Linux agents), EF Core migration bundles as pipeline artifacts. USE FOR: writing or fixing a Dockerfile or compose file, image size/security, building images without Docker, creating or debugging azure-pipelines.yml, publishing test results/coverage, deploying migrations from CI. DO NOT USE FOR: MSBuild/CPM/analyzer configuration (use dotnet-build-setup), writing migrations (use efcore), writing tests (use dotnet-testing / integration-testing)."
+description: "Containerize and ship .NET services: multi-stage Dockerfiles (chiseled, non-root, .dockerignore, health), SDK container publishing (dotnet publish -t:PublishContainer), docker compose for local PostgreSQL/SQL Server/Redis/RabbitMQ, Azure Pipelines multi-stage YAML (NuGet cache, dotnet format gate, analyzers as errors, tests with coverage, Testcontainers on Microsoft-hosted Linux agents), EF Core migration bundles as pipeline artifacts. USE FOR: writing or fixing a Dockerfile or compose file, image size/security, building images without Docker, creating or debugging azure-pipelines.yml, publishing test results/coverage, deploying migrations from CI. DO NOT USE FOR: MSBuild/CPM/analyzer configuration (use dotnet-build-setup), writing migrations (use efcore), writing tests (use dotnet-testing / integration-testing)."
 license: MIT
 user-invocable: false
 metadata:
@@ -20,7 +20,7 @@ Examples: `samples/ReferenceApp/Dockerfile`, `compose.yaml`, `azure-pipelines.ym
 ## Workflow: container image
 1. Choose: Dockerfile (need custom steps, multiple targets like a migration bundle) or SDK container publishing (plain ASP.NET app, no daemon on the build agent).
 2. Restore in a cached layer (copy `*.csproj` + `Directory.*.props` first), publish in Release.
-3. Runtime image: `aspnet:10.0-noble-chiseled` (or `ContainerFamily=noble-chiseled`), non-root `$APP_UID`, port 8080.
+3. Runtime image: `aspnet:10.0-noble-chiseled` (or `ContainerFamily=noble-chiseled`); use the `-extra` variant when the app needs ICU/time zones (e.g. Microsoft.Data.SqlClient, culture formatting). Non-root `$APP_UID`, port 8080.
 4. `.dockerignore` excludes `bin/`, `obj/`, tests, secrets, `.git`.
 5. Health: expose `/health/live` and `/health/ready`; orchestrator probes them (chiseled images have no shell for `HEALTHCHECK CMD curl`).
 
@@ -45,11 +45,13 @@ RUN dotnet publish src/ReferenceApp.Api/ReferenceApp.Api.csproj -c Release --no-
 # Migration bundle stage: a self-contained executable that applies migrations (run as a pipeline/job step, not at app start).
 FROM build AS migrations
 RUN dotnet tool restore \
+ && dotnet restore src/ReferenceApp.Migrations.PostgreSql -r linux-x64 \
  && dotnet ef migrations bundle --project src/ReferenceApp.Migrations.PostgreSql \
       --startup-project src/ReferenceApp.Migrations.PostgreSql --self-contained -r linux-x64 -o /bundle/efbundle-postgresql
 
 # Runtime stage: chiseled image (no shell, no package manager), runs as non-root by default.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS final
+# "-extra" adds ICU/tzdata: Microsoft.Data.SqlClient does not support invariant globalization.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 USER $APP_UID
