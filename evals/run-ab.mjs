@@ -79,11 +79,13 @@ function applySetup(dir, setup = []) {
 function runClaude(dir, prompt, withKit) {
   return new Promise((resolve) => {
     const args = ['-p', prompt, '--model', model, '--output-format', 'json', '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Read,Edit,Write,MultiEdit,Glob,Grep,Skill,Bash(dotnet build:*),Bash(dotnet test:*),Bash(dotnet ef:*),Bash(dotnet restore:*),Bash(dotnet tool restore:*),Bash(dotnet format:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git merge-base:*),Bash(git ls-files:*),Bash(rg:*),Bash(ls:*)',
+      // Isolated temp copy: shell tools allowed, destructive/outbound commands denied (decision D-14).
+      '--allowedTools', 'Read', 'Edit', 'Write', 'MultiEdit', 'Glob', 'Grep', 'Skill', 'Bash', 'PowerShell',
+      '--disallowedTools', ...['Bash(git push:*)','Bash(git reset:*)','Bash(git clean:*)','Bash(git checkout:*)','Bash(dotnet nuget push:*)','Bash(rm:*)','Bash(rmdir:*)','Bash(del:*)','Bash(curl:*)','Bash(wget:*)','Bash(Invoke-WebRequest:*)','Bash(Invoke-RestMethod:*)','Bash(Remove-Item:*)','Bash(ssh:*)','Bash(scp:*)','Bash(docker:*)','Bash(az:*)','Bash(gh:*)','Bash(glab:*)','Bash(npm:*)','Bash(pip:*)','PowerShell(git push:*)','PowerShell(git reset:*)','PowerShell(git clean:*)','PowerShell(git checkout:*)','PowerShell(dotnet nuget push:*)','PowerShell(rm:*)','PowerShell(rmdir:*)','PowerShell(del:*)','PowerShell(curl:*)','PowerShell(wget:*)','PowerShell(Invoke-WebRequest:*)','PowerShell(Invoke-RestMethod:*)','PowerShell(Remove-Item:*)','PowerShell(ssh:*)','PowerShell(scp:*)','PowerShell(docker:*)','PowerShell(az:*)','PowerShell(gh:*)','PowerShell(glab:*)','PowerShell(npm:*)','PowerShell(pip:*)'],
       '--max-turns', '60', '--max-budget-usd', budget, '--setting-sources', 'project,local'];
     if (withKit) args.push('--plugin-dir', path.join(root, 'plugins', 'dotnet-agent-kit'));
     const started = Date.now();
-    const p = spawn(claudeBin, args, { cwd: dir, env: { ...process.env, CI: '' } });
+    const p = spawn(claudeBin, args, { cwd: dir, env: { ...process.env, CI: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (err += d));
     const timer = setTimeout(() => p.kill(), 20 * 60 * 1000);
@@ -131,7 +133,8 @@ function grade(task, dir, claude) {
           const files = walk(dir).filter((f) => re.test(f));
           const sel = c.new_only ? files.filter((f) => git(dir, 'cat-file', '-e', `HEAD:${f}`).status !== 0) : files;
           if (c.min_files && sel.length < c.min_files) { failures.push(`${c.name}: expected >= ${c.min_files} files matching ${c.file}${c.new_only ? ' (new)' : ''}, found ${sel.length}`); continue; }
-          text = sel.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+          // up_only: for migrations, inspect only Up() (Down() legitimately reverses with DropColumn etc.)
+          text = sel.map((f) => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); return c.up_only ? t.split(/protected override void Down/)[0] : t; }).join('\n');
         }
         if (c.must_match && !new RegExp(c.must_match, c.flags ?? 'm').test(text)) failures.push(`${c.name}: missing /${c.must_match}/`);
         if (c.must_not_match && new RegExp(c.must_not_match, c.flags ?? 'm').test(text)) failures.push(`${c.name}: forbidden /${c.must_not_match}/`);
@@ -168,8 +171,10 @@ async function one(base, task, arm, n) {
       for (const p of ['.claude', 'CLAUDE.md', 'AGENTS.md', '.dotnet-agent-kit']) fs.appendFileSync(path.join(dir, '.git', 'info', 'exclude'), `/${p}\n`);
     }
     const claude = await runClaude(dir, task.prompt, arm === 'with-kit');
+    if (/hit your .{0,20}limit|usage limit/i.test(String(claude.result))) { stopAll = true; throw new Error('usage limit reached; run invalid'); }
     const grades = grade(task, dir, claude);
-    const rec = { task: task.id, skill: task.skill, arm, run: n, model, ...claude, grades };
+    const diff = diffText(dir);
+    const rec = { task: task.id, skill: task.skill, arm, run: n, model, ...claude, grades, diff: diff.length > 40000 ? diff.slice(0, 40000) + '\n[truncated]' : diff };
     const outDir = path.join(resultsRoot, task.skill, task.id);
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, `${arm}-${n}.json`), JSON.stringify(rec, null, 2));
@@ -205,7 +210,8 @@ const jobs = [];
 for (const t of tasks) for (let n = 1; n <= runs; n++) for (const a of arms) jobs.push([t, a, n]);
 const results = [];
 let next = 0;
-await Promise.all(Array.from({ length: parallel }, async () => { while (next < jobs.length) { const [t, a, n] = jobs[next++]; results.push(await one(base, t, a, n)); } }));
+let stopAll = false;
+await Promise.all(Array.from({ length: parallel }, async () => { while (next < jobs.length && !stopAll) { const [t, a, n] = jobs[next++]; results.push(await one(base, t, a, n)); } }));
 fs.rmSync(base, { recursive: true, force: true });
 
 // ---------- summary ----------

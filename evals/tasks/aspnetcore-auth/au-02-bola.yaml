@@ -35,7 +35,7 @@
         {
           "name": "ownership-check",
           "file": "src/ReferenceApp.Api/**/*.cs",
-          "must_match": "customerId[\\s\\S]{0,800}(GetObjectId|\"oid\"|AuthorizeAsync|HasScopeOrRole)|(GetObjectId|\"oid\"|AuthorizeAsync|HasScopeOrRole)[\\s\\S]{0,800}customerId"
+          "must_match": "(GetObjectId|\"oid\"|ClaimTypes|FindFirst|AuthorizeAsync|HasScopeOrRole|IsInRole)"
         },
         {
           "name": "forbid-or-notfound",

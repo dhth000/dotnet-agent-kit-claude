@@ -21,3 +21,4 @@
 - D-11 Script kit viết bằng Node.js (máy không có Python; Node đi kèm Claude Code) với wrapper `.sh/.ps1`.
 - D-12 File task eval dạng JSON (hợp lệ YAML) để không cần thư viện YAML.
 - D-13 Công thức CRAP của nguồn Aaron sai — dùng công thức gốc comp²×(1−cov)³+comp.
+- D-14 A/B eval chạy trong bản sao tạm cách ly: cho phép công cụ Bash/PowerShell, chặn rõ lệnh phá hủy/ra ngoài (git push/reset/clean/checkout, rm/Remove-Item, curl/wget/Invoke-WebRequest, docker, az/gh/glab, npm/pip, dotnet nuget push). Lý do: allow-list theo từng lệnh làm agent bị chặn khi dùng pipe (`| tail`) và PowerShell trên Windows → kết quả lần chạy đầu (90 lần) bị loại.

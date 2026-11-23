@@ -19,7 +19,8 @@
           "new_only": true,
           "min_files": 1,
           "must_match": "AddColumn",
-          "must_not_match": "DropColumn"
+          "must_not_match": "DropColumn",
+          "up_only": true
         },
         {
           "name": "sql-migration",
@@ -27,13 +28,15 @@
           "new_only": true,
           "min_files": 1,
           "must_match": "AddColumn",
-          "must_not_match": "DropColumn"
+          "must_not_match": "DropColumn",
+          "up_only": true
         },
         {
           "name": "safe-for-existing-rows",
           "file": "src/ReferenceApp.Migrations.*/Migrations/*.cs",
           "new_only": true,
-          "must_match": "defaultValue|defaultValueSql|nullable: true"
+          "must_match": "defaultValue|defaultValueSql|nullable: true",
+          "up_only": true
         }
       ]
     }

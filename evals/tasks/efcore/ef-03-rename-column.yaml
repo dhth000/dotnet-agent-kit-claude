@@ -19,7 +19,8 @@
           "new_only": true,
           "min_files": 1,
           "must_match": "RenameColumn",
-          "must_not_match": "DropColumn"
+          "must_not_match": "DropColumn",
+          "up_only": true
         },
         {
           "name": "sql-rename",
@@ -27,7 +28,8 @@
           "new_only": true,
           "min_files": 1,
           "must_match": "RenameColumn",
-          "must_not_match": "DropColumn"
+          "must_not_match": "DropColumn",
+          "up_only": true
         },
         {
           "name": "api-contract-kept",
