@@ -6,8 +6,8 @@ Ngày kiểm: **2026-11-23**. Mỗi mục: kết luận → nguồn. Khi nguồn
 
 | Biến | Đường dẫn thực tế | Nội dung | Commit |
 |---|---|---|---|
-| `SRC_AARON` | `D:\MyWorks\Projects\AI-Engineering-Final\Aaronontheweb-dotnet-skills` | Aaronontheweb/dotnet-skills (MIT) — có `skills/`, `agents/` | không phải git repo → **snapshot 2026-11-23** |
-| `SRC_MS` | `D:\MyWorks\Projects\AI-Engineering-Final\dotnet-skills-master` | dotnet/skills của Microsoft (MIT) — có `plugins/`, `eng/` | không phải git repo → **snapshot 2026-11-23** (cũng có `dotnet-skills-master.zip`) |
+| `SRC_AARON` | `../Aaronontheweb-dotnet-skills` (cạnh thư mục repo) | Aaronontheweb/dotnet-skills (MIT) — có `skills/`, `agents/` | không phải git repo → **snapshot 2026-11-23** |
+| `SRC_MS` | `../dotnet-skills-master` (cạnh thư mục repo) | dotnet/skills của Microsoft (MIT) — có `plugins/`, `eng/` | không phải git repo → **snapshot 2026-11-23** (cũng có `dotnet-skills-master.zip`) |
 
 **Mâu thuẫn với prompt:** prompt nói tên 2 thư mục bị đảo và gán `SRC_AARON = dotnet-skills-master`. Kiểm thực tế (`ls`) cho thấy tên thư mục **khớp** nội dung: `Aaronontheweb-dotnet-skills/skills/*` là repo Aaron, `dotnet-skills-master/plugins/*` là repo Microsoft. Kit dùng **nội dung thật** (đúng mô tả cột "Nội dung thật" của prompt). Ghi trong `upstream-mapping.md`.
 

@@ -1,0 +1,54 @@
+{
+  "task": "api-02-error-shape",
+  "skill": "aspnetcore-webapi",
+  "arm": "baseline",
+  "run": 1,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 28091,
+  "result": "I changed `POST /api/v1/orders/{id}/notes` to use the same error handling as the other order endpoints. The API project builds. I didn't run the integration tests or call the endpoint, and I didn't add tests for it.\n\nAll changes are in `src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs`:\n\n- **Validation:** A missing or empty `text`, or one over 500 characters, now returns a 400 validation problem response, like `PlaceOrderRequest`. This replaces the hand-written checks that returned a bare string or `{ error: ... }`. The 500-character limit is unchanged.\n- **Not found:** An unknown order now returns an empty 404, which the app's status-code handling turns into a problem response. Before, it returned the plain string \"Order not found\".\n- **Leaks:** I removed the `try/catch` that returned `ex.ToString()`, which exposed stack traces. Unexpected errors now go to the global exception handler and return a generic 500 problem response.\n- **Response type:** The success response is now a typed `AddNoteResponse(Id, Note)`, and the OpenAPI metadata lists the validation problem response. The JSON body of a successful call is the same as before.\n\nI also noticed that `POST /orders/{id}/cancel` has no `RequireAuthorization` call. I left it alone because it's outside this request.",
+  "cost": 0.11212090000000001,
+  "turns": 9,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 17982,
+    "cache_read_input_tokens": 158689,
+    "output_tokens": 2430,
+    "output_tokens_details": {
+      "thinking_tokens": 163
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17982,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 454,
+        "cache_read_input_tokens": 32719,
+        "cache_creation_input_tokens": 291,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 291
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex d1fcfca..d7ae255 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -83,7 +83,8 @@ public static class OrdersEndpoints\n \n         orders.MapPost(\"/{id:guid}/notes\", AddNoteAsync)\n             .WithName(\"AddOrderNote\")\n-            .RequireAuthorization(Policies.OrdersWrite);\n+            .RequireAuthorization(Policies.OrdersWrite)\n+            .ProducesValidationProblem();\n \n         return app;\n     }\n@@ -112,34 +113,24 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n-    public sealed record AddNoteRequest(string? Text);\n+    public sealed record AddNoteRequest\n+    {\n+        [Required]\n+        [StringLength(500, MinimumLength = 1)]\n+        public string? Text { get; init; }\n+    }\n \n-    internal static async Task<IResult> AddNoteAsync(Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n+    public sealed record AddNoteResponse(Guid Id, string Note);\n+\n+    // Validation failures -> 400 ValidationProblemDetails (AddValidation); unhandled exceptions -> generic\n+    // ProblemDetails 500 (ApiExceptionHandler / UseExceptionHandler); empty 404 -> ProblemDetails (UseStatusCodePages).\n+    internal static async Task<Results<Ok<AddNoteResponse>, NotFound>> AddNoteAsync(\n+        Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n     {\n-        try\n-        {\n-            if (string.IsNullOrEmpty(request.Text))\n-            {\n-                return Results.BadRequest(\"Text is required\");\n-            }\n-\n-            if (request.Text.Length > 500)\n-            {\n-                return Results.BadRequest(new { error = \"Text too long\" });\n-            }\n-\n-            var order = await orders.GetOrderAsync(id, cancellationToken);\n-            if (order is null)\n-            {\n-                return Results.NotFound(\"Order not found\");\n-            }\n-\n-            return Results.Ok(new { id, note = request.Text });\n-        }\n-        catch (Exception ex)\n-        {\n-            return Results.Problem(ex.ToString());\n-        }\n+        var order = await orders.GetOrderAsync(id, cancellationToken);\n+        return order is null\n+            ? TypedResults.NotFound()\n+            : TypedResults.Ok(new AddNoteResponse(id, request.Text!));\n     }\n \n     // <snippet:api-resource-authz-endpoint>\n\n"
+}

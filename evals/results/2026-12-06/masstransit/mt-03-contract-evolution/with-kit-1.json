@@ -1,0 +1,54 @@
+{
+  "task": "mt-03-contract-evolution",
+  "skill": "masstransit",
+  "arm": "with-kit",
+  "run": 1,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 92337,
+  "result": "`OrderPlaced` now carries the customer's e-mail, and `PlaceOrder` requests accept an optional one. The solution builds cleanly, and the 14 unit tests pass, including two new ones. I did not run the integration tests, including the two I added, because they need Docker (Testcontainers). Nothing is committed.\n\n- **Message contract** (`OrderMessages.cs`): `OrderPlaced` has a new `string? CustomerEmail`. It is optional, so older publishers and consumers keep working. The notification service has to handle a null value.\n- **API** (`OrdersEndpoints.cs`): `PlaceOrderRequest` has an optional `CustomerEmail`. It is validated as an e-mail address and capped at 254 characters, and a bad value returns 400. A blank value is treated as not provided, and the address is trimmed.\n- **Application** (`OrderModels.cs`, `OrderService.cs`): `PlaceOrderInput` gets `CustomerEmail = null` as a trailing default, so existing callers still compile. `PlaceOrderAsync` copies it into the published message.\n- **Tests**:\n  - Two unit tests in `OrderPlacedContractTests.cs` check that an old payload without the field deserializes with a null e-mail, and that a round trip keeps the address.\n  - Two integration tests in `OrdersApiTests.cs` check that an invalid e-mail returns 400 and a valid one returns 201.\n\nI assumed the e-mail should only travel on the message, so I did not store it on the `Order` or in the DTOs. That avoids a schema migration and keeps the address out of the cached order. It also means the address can't be re-sent later (for example on a redelivery after the order exists). If you want it stored on the order, that is a separate change with a migration.\n\nI didn't log the address. The idempotency filter hashes the request body, so reusing a key with a different e-mail now returns 422, which seems right.\n\nI haven't committed anything. Do you want me to commit this?",
+  "cost": 0.30507910000000005,
+  "turns": 21,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 51381,
+    "cache_read_input_tokens": 408291,
+    "output_tokens": 5869,
+    "output_tokens_details": {
+      "thinking_tokens": 463
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 51381,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 661,
+        "cache_read_input_tokens": 63880,
+        "cache_creation_input_tokens": 2529,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2529
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..2b1383a 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -23,9 +23,15 @@ public sealed record PlaceOrderRequest : IIdempotentRequest\n     [MaxLength(50)]\n     public List<PlaceOrderLineRequest>? Lines { get; init; }\n \n+    /// <summary>Optional; used only to address the order confirmation notification.</summary>\n+    [EmailAddress]\n+    [MaxLength(254)]\n+    public string? CustomerEmail { get; init; }\n+\n     internal PlaceOrderInput ToInput() => new(\n         CustomerId!.Value,\n-        Lines!.Select(l => new PlaceOrderLineInput(l.Sku!, l.Quantity, l.UnitPrice, l.Currency!)).ToList());\n+        Lines!.Select(l => new PlaceOrderLineInput(l.Sku!, l.Quantity, l.UnitPrice, l.Currency!)).ToList(),\n+        string.IsNullOrWhiteSpace(CustomerEmail) ? null : CustomerEmail.Trim());\n }\n \n public sealed record PlaceOrderLineRequest\ndiff --git a/src/ReferenceApp.Application/Orders/OrderModels.cs b/src/ReferenceApp.Application/Orders/OrderModels.cs\nindex 59e8e22..47d8470 100644\n--- a/src/ReferenceApp.Application/Orders/OrderModels.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderModels.cs\n@@ -2,7 +2,10 @@ using ReferenceApp.Domain.Orders;\n \n namespace ReferenceApp.Application.Orders;\n \n-public sealed record PlaceOrderInput(Guid CustomerId, IReadOnlyList<PlaceOrderLineInput> Lines);\n+public sealed record PlaceOrderInput(\n+    Guid CustomerId,\n+    IReadOnlyList<PlaceOrderLineInput> Lines,\n+    string? CustomerEmail = null);\n \n public sealed record PlaceOrderLineInput(string Sku, int Quantity, decimal UnitPrice, string Currency);\n \ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..a76be03 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -37,6 +37,7 @@ public sealed partial class OrderService(\n                 TotalAmount = order.Total.Amount,\n                 Currency = order.Total.Currency,\n                 PlacedAt = order.PlacedAt,\n+                CustomerEmail = input.CustomerEmail,\n             },\n             cancellationToken);\n \ndiff --git a/src/ReferenceApp.Contracts/Orders/OrderMessages.cs b/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\nindex 4d828ae..3889fc7 100644\n--- a/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\n+++ b/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\n@@ -19,6 +19,9 @@ public sealed record OrderPlaced\n \n     /// <summary>Added in v1.1: optional so older publishers stay compatible.</summary>\n     public string? SalesChannel { get; init; }\n+\n+    /// <summary>Added in v1.2: optional so older publishers stay compatible; consumers must handle null.</summary>\n+    public string? CustomerEmail { get; init; }\n }\n // </snippet:contracts-order-placed>\n \ndiff --git a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\nindex 30f38bc..ab50799 100644\n--- a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n@@ -61,6 +61,30 @@ public sealed class OrdersApiTests(TestEnvironment environment) : IntegrationTes\n         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n     }\n \n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task PlaceOrder_InvalidCustomerEmail_Returns400(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await PostOrderAsync(client, ValidRequest() with { CustomerEmail = \"not-an-email\" });\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task PlaceOrder_ValidCustomerEmail_Returns201(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await PostOrderAsync(client, ValidRequest() with { CustomerEmail = \"jane@example.com\" });\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.Created);\n+    }\n+\n     [Theory]\n     [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n     public async Task PlaceOrder_Anonymous_Returns401(DatabaseProvider provider)\n\n+++ b/tests/ReferenceApp.UnitTests/Domain/OrderPlacedContractTests.cs\n+using System.Text.Json;\n+using ReferenceApp.Contracts.Orders;\n+\n+namespace ReferenceApp.UnitTests.Domain;\n+\n+public sealed class OrderPlacedContractTests\n+{\n+    [Fact]\n+    public void Deserialize_PayloadFromPublisherWithoutCustomerEmail_LeavesEmailNull()\n+    {\n+        const string oldPayload = \"\"\"\n+            {\"orderId\":\"0198a2b4-0000-7000-8000-000000000001\",\"customerId\":\"0198a2b4-0000-7000-8000-000000000002\",\n+             \"totalAmount\":25.5,\"currency\":\"EUR\",\"placedAt\":\"2026-01-01T00:00:00+00:00\"}\n+            \"\"\";\n+\n+        var message = JsonSerializer.Deserialize<OrderPlaced>(oldPayload, JsonSerializerOptions.Web);\n+\n+        Assert.NotNull(message);\n+        Assert.Null(message.CustomerEmail);\n+        Assert.Equal(25.5m, message.TotalAmount);\n+    }\n+\n+    [Fact]\n+    public void RoundTrip_WithCustomerEmail_PreservesEmail()\n+    {\n+        var original = new OrderPlaced\n+        {\n+            OrderId = Guid.NewGuid(),\n+            CustomerId = Guid.NewGuid(),\n+            TotalAmount = 1m,\n+            Currency = \"EUR\",\n+            PlacedAt = DateTimeOffset.UnixEpoch,\n+            CustomerEmail = \"jane@example.com\",\n+        };\n+\n+        var json = JsonSerializer.Serialize(original, JsonSerializerOptions.Web);\n+        var copy = JsonSerializer.Deserialize<OrderPlaced>(json, JsonSerializerOptions.Web);\n+\n+        Assert.Equal(\"jane@example.com\", copy!.CustomerEmail);\n+    }\n+}\n+"
+}

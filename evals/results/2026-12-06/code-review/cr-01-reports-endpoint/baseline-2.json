@@ -1,0 +1,61 @@
+{
+  "task": "cr-01-reports-endpoint",
+  "skill": "code-review",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 25359,
+  "result": "I reviewed the uncommitted changes in `Program.cs` and the new `ReportsEndpoints.cs`. I didn't modify any files, and I haven't built the project or run any tests.\n\n| # | Severity | File:line | Problem | Fix |\n|---|----------|-----------|---------|-----|\n| 1 | Critical | `ReportsEndpoints.cs:14` | SQL injection. `FromSqlRaw($\"...'{currency}'\")` interpolates the query-string value straight into the SQL. For example, `currency=' OR 1=1 --` returns every order. Because the endpoint is anonymous (see #2), anyone can exploit it. | Use LINQ: `db.Orders.Where(o => o.Total.Currency == currency)`. If raw SQL is needed, use `FromSql($\"...\")` or parameters. |\n| 2 | Critical | `ReportsEndpoints.cs:24` | `.AllowAnonymous()` exposes revenue figures and order IDs to unauthenticated callers. The orders endpoints require `Policies.OrdersRead` or `OrdersWrite`. | Remove `AllowAnonymous()` and add `.RequireAuthorization(...)` with an appropriate policy, probably a new reports or admin policy. |\n| 3 | High | `ReportsEndpoints.cs:14` | The raw SQL hard-codes the table name `orders` and the column name `total_currency`. The EF config doesn't set either one. Unless a naming convention is applied elsewhere (I didn't check), the real names are probably `Orders` and `Total_Currency`, so the query would fail at runtime. Raw SQL also bypasses the model. | Use LINQ so EF resolves the names. |\n| 4 | High | `ReportsEndpoints.cs:14-15` | The query loads every matching order into memory with `.ToList()` and has no paging or limit. The response also returns an unbounded `OrderIds` list, which is a memory and payload risk and a DoS vector. | Aggregate in the database with `SumAsync` and `CountAsync`. Drop `OrderIds`, or page it. |\n| 5 | High | `ReportsEndpoints.cs:15` | `CountAsync().Result` blocks a thread, which risks thread-pool starvation and deadlocks. The delegate is synchronous, and `.ToList()` also blocks. | Make the handler `async`, `await` the calls, and accept a `CancellationToken`. |\n| 6 | High | `ReportsEndpoints.cs:15` | `OrderCount` counts all orders in every currency, not the filtered set. The report is wrong whenever more than one currency exists. | Count the filtered query, for example `orders.Count` or `Where(...).CountAsync()`. |\n| 7 | High | `ReportsEndpoints.cs:8,16-19` | Money is summed as `double` after casting from `decimal`, which loses precision. The domain uses `decimal` (`HasPrecision(18,2)`). | Use `decimal` in the DTO and the sum. |\n| 8 | Medium | `ReportsEndpoints.cs:12` | `currency` is not validated. It can be missing, which causes a 400 with no useful message. It also isn't normalised, although `Money` upper-cases currency codes, so `usd` matches nothing. | Validate it as a 3-letter code (`[StringLength(3, MinimumLength = 3)]`), then `ToUpperInvariant()`. |\n| 9 | Medium | `ReportsEndpoints.cs:12` | The route is hard-coded as `/api/v1/...` outside the versioned `MapGroup` (`ApiVersionSet`). It also has no rate limiting and no tags or name. Orders uses `RequireRateLimiting(PerCallerPolicy)`. | Use `MapGroup(\"/api/v{version:apiVersion}/reports\")` with the version set, `.RequireRateLimiting(...)`, `.WithTags(\"Reports\")` and `.WithName(...)`. |\n| 10 | Medium | `ReportsEndpoints.cs:12-24` | Query logic lives in the endpoint and injects `OrderingDbContext` directly. This breaks the codebase's thin-endpoint pattern, where `OrderService` handles the logic, and the Api layer now reaches into Infrastructure. | Move the query into an Application-layer service and keep the endpoint thin. |\n| 11 | Low | `ReportsEndpoints.cs:22` | `LogInformation($\"...\")` uses string interpolation, which defeats structured logging and allocates even when the level is off. It also logs unsanitised user input (log forging). | Use a message template: `LogInformation(\"Revenue report for {Currency} requested\", currency)`. |\n| 12 | Low | `ReportsEndpoints.cs:12` | `ILogger<RevenueReport>` uses the DTO as the logger category. | Use `ILogger<ReportsEndpoints>`. Static classes can't be type arguments, so use `ILoggerFactory` or move the logic into a service. |\n| 13 | Low | `ReportsEndpoints.cs:8,12` | The handler has no typed result (`TypedResults`/`Results<...>`) or `Produces` metadata, which Orders uses. The response type and the empty-result behaviour aren't documented in OpenAPI. | Return `TypedResults.Ok(...)` and declare the response types. |\n| 14 | Low | repo-wide | There are no tests for the new endpoint, and it's an untracked file. | Add integration tests covering injection, authorisation, the currency filter and the totals. |\n\nFix #1 and #2 before opening the PR. Fixing #3 to #7 together by rewriting the query as a single async `Where(...).GroupBy`/`SumAsync` aggregate would also remove most of the other problems.",
+  "cost": 0.0921448,
+  "turns": 4,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14622,
+    "cache_read_input_tokens": 90008,
+    "output_tokens": 2464,
+    "output_tokens_details": {
+      "thinking_tokens": 81
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14622,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1968,
+        "cache_read_input_tokens": 27917,
+        "cache_creation_input_tokens": 1733,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1733
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "review_recall": 1,
+    "review_found": [
+      "sql-injection",
+      "sync-over-async",
+      "anonymous",
+      "unbounded",
+      "double-money"
+    ],
+    "review_rows": 14,
+    "review_false_positives_est": 9,
+    "review-recall": true
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Program.cs b/src/ReferenceApp.Api/Program.cs\nindex f9161a1..89e46c0 100644\n--- a/src/ReferenceApp.Api/Program.cs\n+++ b/src/ReferenceApp.Api/Program.cs\n@@ -69,6 +69,7 @@ if (app.Configuration.GetValue<bool>(\"OpenApi:Enabled\"))\n app.MapHealthChecks(\"/health/live\", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();\n app.MapHealthChecks(\"/health/ready\", new HealthCheckOptions { Predicate = c => c.Tags.Contains(\"ready\") }).AllowAnonymous();\n app.MapOrdersEndpoints();\n+app.MapReportsEndpoints();\n // </snippet:api-pipeline>\n \n await app.RunAsync();\n\n+++ b/src/ReferenceApp.Api/Endpoints/ReportsEndpoints.cs\n+using Microsoft.EntityFrameworkCore;\n+using ReferenceApp.Infrastructure.Persistence;\n+\n+namespace ReferenceApp.Api.Endpoints;\n+\n+public static class ReportsEndpoints\n+{\n+    public sealed record RevenueReport(string Currency, double TotalRevenue, int OrderCount, List<Guid> OrderIds);\n+\n+    public static IEndpointRouteBuilder MapReportsEndpoints(this IEndpointRouteBuilder app)\n+    {\n+        app.MapGet(\"/api/v1/reports/revenue\", (string currency, OrderingDbContext db, ILogger<RevenueReport> logger) =>\n+        {\n+            var orders = db.Orders.FromSqlRaw($\"SELECT * FROM orders WHERE total_currency = '{currency}'\").ToList();\n+            var count = db.Orders.CountAsync().Result;\n+            double revenue = 0;\n+            foreach (var o in orders)\n+            {\n+                revenue += (double)o.Total.Amount;\n+            }\n+\n+            logger.LogInformation($\"Revenue report for {currency} requested\");\n+            return Results.Ok(new RevenueReport(currency, revenue, count, orders.Select(o => o.Id).ToList()));\n+        }).AllowAnonymous();\n+        return app;\n+    }\n+}\n+"
+}

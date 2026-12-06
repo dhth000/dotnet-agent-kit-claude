@@ -1,0 +1,54 @@
+{
+  "task": "api-01-order-lines",
+  "skill": "aspnetcore-webapi",
+  "arm": "with-kit",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 74926,
+  "result": "I added `GET /api/v1/orders/{id}/lines`. The code and the new tests compile, but I haven't run any tests. My attempt to check for Docker was denied, and the integration tests need Docker for their database containers.\n\n**What it does**\n- It returns `200` with a list of `{ sku, quantity, unitPrice }`, which is the same `OrderLineDto` that `GET /orders/{id}` already returns for its lines.\n- It returns `404` ProblemDetails if the order doesn't exist.\n- It requires the `OrdersRead` policy and the per-caller rate limit, like `GET /orders/{id}`.\n\n**Changes**\n- `OrderService.GetOrderLinesAsync` is a read-only query. It doesn't use the order cache, so it never serves stale lines after a cancel.\n- `GetOrderLinesAsync` and the `GetOrderLines` route are in `OrdersEndpoints.cs`.\n- Two integration tests in `OrdersApiTests.cs` cover the lines being returned for an existing order and a `404` for an unknown order. Each runs against both database providers.\n\n**Assumptions**\n- I added no object-level ownership check, matching `GET /orders/{id}`. Any caller with `OrdersRead` can read any order's lines. Only cancel checks the owner. If lines should be owner-only, say so and I'll add it.\n- The list isn't paginated, because an order is capped at 50 lines when placed.\n\nNothing is committed.",
+  "cost": 0.2376074,
+  "turns": 14,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 43158,
+    "cache_read_input_tokens": 289574,
+    "output_tokens": 3599,
+    "output_tokens_details": {
+      "thinking_tokens": 204
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 43158,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 490,
+        "cache_read_input_tokens": 57996,
+        "cache_creation_input_tokens": 190,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 190
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..dc842c1 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -72,6 +72,10 @@ public static class OrdersEndpoints\n             .WithName(\"GetOrder\")\n             .RequireAuthorization(Policies.OrdersRead);\n \n+        orders.MapGet(\"/{id:guid}/lines\", GetOrderLinesAsync)\n+            .WithName(\"GetOrderLines\")\n+            .RequireAuthorization(Policies.OrdersRead);\n+\n         orders.MapGet(\"/\", ListOrdersAsync)\n             .WithName(\"ListOrders\")\n             .RequireAuthorization(Policies.OrdersRead);\n@@ -101,6 +105,13 @@ public static class OrdersEndpoints\n     }\n     // </snippet:api-thin-endpoint>\n \n+    internal static async Task<Results<Ok<IReadOnlyList<OrderLineDto>>, NotFound>> GetOrderLinesAsync(\n+        Guid id, OrderService orders, CancellationToken cancellationToken)\n+    {\n+        var lines = await orders.GetOrderLinesAsync(id, cancellationToken);\n+        return lines is null ? TypedResults.NotFound() : TypedResults.Ok(lines);\n+    }\n+\n     internal static async Task<Ok<PagedResult<OrderSummaryDto>>> ListOrdersAsync(\n         OrderService orders,\n         CancellationToken cancellationToken,\ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..e51b5bb 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -72,6 +72,14 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-cache-aside>\n \n+    /// <summary>Returns the lines of an order, or null when the order does not exist.</summary>\n+    public async Task<IReadOnlyList<OrderLineDto>?> GetOrderLinesAsync(Guid id, CancellationToken cancellationToken) =>\n+        await db.Orders\n+            .AsNoTracking()\n+            .Where(o => o.Id == id)\n+            .Select(o => o.Lines.Select(l => new OrderLineDto(l.Sku, l.Quantity, l.UnitPrice.Amount)).ToList())\n+            .SingleOrDefaultAsync(cancellationToken);\n+\n     // <snippet:app-paged-projection>\n     public async Task<PagedResult<OrderSummaryDto>> ListOrdersAsync(int page, int pageSize, CancellationToken cancellationToken)\n     {\ndiff --git a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\nindex 30f38bc..678dd6e 100644\n--- a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n@@ -157,6 +157,33 @@ public sealed class OrdersApiTests(TestEnvironment environment) : IntegrationTes\n         response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n     }\n \n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task GetOrderLines_ExistingOrder_ReturnsLines(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+        var order = await ReadAsync<OrderDto>(await PostOrderAsync(client, ValidRequest()));\n+\n+        var response = await client.GetAsync($\"/api/v1/orders/{order.Id}/lines\", Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.OK);\n+        var lines = await ReadAsync<List<OrderLineDto>>(response);\n+        lines.ShouldBe(order.Lines);\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task GetOrderLines_Unknown_Returns404(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = app.CreateClientFor(Guid.NewGuid(), Permissions.OrdersRead);\n+\n+        var response = await client.GetAsync($\"/api/v1/orders/{Guid.NewGuid()}/lines\", Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);\n+    }\n+\n     [Theory]\n     [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n     public async Task ListOrders_PageSize2_ReturnsOnePageAndTotal(DatabaseProvider provider)\n\n"
+}

@@ -1,0 +1,56 @@
+{
+  "task": "au-02-bola",
+  "skill": "aspnetcore-auth",
+  "arm": "with-kit",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 48778,
+  "result": "I fixed the endpoint so a caller can list only their own orders, unless they hold `Orders.Read` or `Orders.Write`. The API project builds with no warnings or errors. I haven't run any tests, and I didn't add one for this change.\n\n- **Endpoint:** `GET /api/v1/customers/{customerId}/orders` previously required only an authenticated user, so any caller could pass any `customerId`. It now returns 403 unless the caller's own ID (the `oid` or `sub` claim) matches `customerId`, or they hold `Orders.Read` or `Orders.Write`. The change is in `src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs`.\n- **Authorization:** I added a `List` operation to the existing order authorization handler in `src/ReferenceApp.Api/Auth/AuthenticationSetup.cs`, next to the `Cancel` operation. It uses the same owner-or-permission pattern as `Cancel`.\n- **Behaviour change:** callers who were reading other customers' orders now get 403 instead of data. This is the fix itself, but any client relying on it will break.\n- **Assumption:** I treated `customerId` as the same ID as the caller's `oid` or `sub` claim, which is how `Cancel` identifies an order's owner. If your customer IDs differ from the token subject, the check needs a mapping.\n\nI haven't committed anything. I'd suggest an integration test with three cases next: own orders, someone else's orders (403), and someone else's orders with `Orders.Read`.",
+  "cost": 0.18100300000000002,
+  "turns": 11,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 31273,
+    "cache_read_input_tokens": 250730,
+    "output_tokens": 3081,
+    "output_tokens_details": {
+      "thinking_tokens": 92
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 31273,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 517,
+        "cache_read_input_tokens": 46087,
+        "cache_creation_input_tokens": 214,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 214
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": false,
+    "rules_failures": [
+      "ownership-check: missing /(GetObjectId|\"oid\"|ClaimTypes|FindFirst|AuthorizeAsync|HasScopeOrRole|IsInRole)/"
+    ]
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\nindex 6490b5a..8857ded 100644\n--- a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n+++ b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n@@ -89,6 +89,7 @@ public sealed record OrderResource(Guid OwnerId);\n public static class OrderOperations\n {\n     public static readonly OperationAuthorizationRequirement Cancel = new() { Name = nameof(Cancel) };\n+    public static readonly OperationAuthorizationRequirement List = new() { Name = nameof(List) };\n }\n \n // <snippet:auth-resource-based>\n@@ -98,15 +99,23 @@ internal sealed class OrderAuthorizationHandler : AuthorizationHandler<Operation\n     protected override Task HandleRequirementAsync(\n         AuthorizationHandlerContext context, OperationAuthorizationRequirement requirement, OrderResource resource)\n     {\n+        var callerId = context.User.GetObjectId() ?? context.User.FindFirst(\"sub\")?.Value;\n+        var isOwner = Guid.TryParse(callerId, out var id) && id == resource.OwnerId;\n+\n         if (requirement.Name == OrderOperations.Cancel.Name)\n         {\n-            var callerId = context.User.GetObjectId() ?? context.User.FindFirst(\"sub\")?.Value;\n-            var isOwner = Guid.TryParse(callerId, out var id) && id == resource.OwnerId;\n             if (isOwner || AuthenticationSetup.HasScopeOrRole(context.User, Permissions.OrdersWrite))\n             {\n                 context.Succeed(requirement);\n             }\n         }\n+        else if (requirement.Name == OrderOperations.List.Name)\n+        {\n+            if (isOwner || AuthenticationSetup.HasScopeOrRole(context.User, Permissions.OrdersRead, Permissions.OrdersWrite))\n+            {\n+                context.Succeed(requirement);\n+            }\n+        }\n \n         return Task.CompletedTask;\n     }\ndiff --git a/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\nindex 6025ab0..04e24fe 100644\n--- a/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\n@@ -1,4 +1,7 @@\n+using System.Security.Claims;\n+using Microsoft.AspNetCore.Authorization;\n using Microsoft.AspNetCore.Http.HttpResults;\n+using ReferenceApp.Api.Auth;\n using ReferenceApp.Application.Orders;\n \n namespace ReferenceApp.Api.Endpoints;\n@@ -14,7 +17,20 @@ public static class CustomersEndpoints\n         return app;\n     }\n \n-    internal static async Task<Ok<IReadOnlyList<OrderSummaryDto>>> ListCustomerOrdersAsync(\n-        Guid customerId, OrderService orders, CancellationToken cancellationToken) =>\n-        TypedResults.Ok(await orders.ListCustomerOrdersAsync(customerId, cancellationToken));\n+    internal static async Task<Results<Ok<IReadOnlyList<OrderSummaryDto>>, ForbidHttpResult>> ListCustomerOrdersAsync(\n+        Guid customerId,\n+        ClaimsPrincipal user,\n+        OrderService orders,\n+        IAuthorizationService authorization,\n+        CancellationToken cancellationToken)\n+    {\n+        // Object-level check: callers may list only their own orders unless they hold Orders.Read/Orders.Write.\n+        var decision = await authorization.AuthorizeAsync(user, new OrderResource(customerId), OrderOperations.List);\n+        if (!decision.Succeeded)\n+        {\n+            return TypedResults.Forbid();\n+        }\n+\n+        return TypedResults.Ok(await orders.ListCustomerOrdersAsync(customerId, cancellationToken));\n+    }\n }\n\n"
+}

@@ -1,0 +1,54 @@
+{
+  "task": "api-01-order-lines",
+  "skill": "aspnetcore-webapi",
+  "arm": "baseline",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 22889,
+  "result": "I added `GET /api/v1/orders/{id}/lines`, and the API project builds with no warnings or errors. I didn't add tests or run the existing ones, so the endpoint is untested.\n\n- **Endpoint:** `src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs` has a new route, `GetOrderLinesAsync`. It returns 200 with the list of lines (`Sku`, `Quantity`, `UnitPrice`) or 404 if the order doesn't exist. It requires the `OrdersRead` policy and shares the per-caller rate limit, like `GET /{id}`.\n- **Service:** `OrderService.GetOrderLinesAsync` in `src/ReferenceApp.Application/Orders/OrderService.cs` calls the existing `GetOrderAsync` and returns its `Lines`. That means it reads from the same cache entry, so cancelling an order invalidates it too.\n\nBecause it reuses `GetOrderAsync`, it loads the whole order from the cache rather than querying only the lines. That keeps it to one cache entry per order. If you want a lines-only query, that's a small change.",
+  "cost": 0.1264043,
+  "turns": 10,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 23122,
+    "cache_read_input_tokens": 140363,
+    "output_tokens": 1986,
+    "output_tokens_details": {
+      "thinking_tokens": 111
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 23122,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 385,
+        "cache_read_input_tokens": 37730,
+        "cache_creation_input_tokens": 420,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 420
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..dc842c1 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -72,6 +72,10 @@ public static class OrdersEndpoints\n             .WithName(\"GetOrder\")\n             .RequireAuthorization(Policies.OrdersRead);\n \n+        orders.MapGet(\"/{id:guid}/lines\", GetOrderLinesAsync)\n+            .WithName(\"GetOrderLines\")\n+            .RequireAuthorization(Policies.OrdersRead);\n+\n         orders.MapGet(\"/\", ListOrdersAsync)\n             .WithName(\"ListOrders\")\n             .RequireAuthorization(Policies.OrdersRead);\n@@ -101,6 +105,13 @@ public static class OrdersEndpoints\n     }\n     // </snippet:api-thin-endpoint>\n \n+    internal static async Task<Results<Ok<IReadOnlyList<OrderLineDto>>, NotFound>> GetOrderLinesAsync(\n+        Guid id, OrderService orders, CancellationToken cancellationToken)\n+    {\n+        var lines = await orders.GetOrderLinesAsync(id, cancellationToken);\n+        return lines is null ? TypedResults.NotFound() : TypedResults.Ok(lines);\n+    }\n+\n     internal static async Task<Ok<PagedResult<OrderSummaryDto>>> ListOrdersAsync(\n         OrderService orders,\n         CancellationToken cancellationToken,\ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..d17e677 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -72,6 +72,10 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-cache-aside>\n \n+    /// <summary>Lines of an order, or null if the order does not exist. Reuses the cached order read.</summary>\n+    public async Task<IReadOnlyList<OrderLineDto>?> GetOrderLinesAsync(Guid id, CancellationToken cancellationToken) =>\n+        (await GetOrderAsync(id, cancellationToken))?.Lines;\n+\n     // <snippet:app-paged-projection>\n     public async Task<PagedResult<OrderSummaryDto>> ListOrdersAsync(int page, int pageSize, CancellationToken cancellationToken)\n     {\n\n"
+}

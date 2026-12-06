@@ -1,0 +1,54 @@
+{
+  "task": "ef-02-n-plus-one",
+  "skill": "efcore",
+  "arm": "with-kit",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 31932,
+  "result": "`GetCustomerOrderTotalsAsync` in `src/ReferenceApp.Application/Orders/OrderService.cs` now makes one database query instead of one per order. The Application project builds with no warnings. I didn't run any tests, and I didn't add one for this method.\n\n**Before:** it loaded the customer's order IDs, then fetched each order with its lines in a separate query. A customer with N orders cost N+1 queries, and every order was tracked by the context.\n\n**After:** a single no-tracking query filters by `CustomerId` and builds each `CustomerOrderTotal` from the order ID, the line count and the total amount. EF Core turns the line count into a SQL count, so the lines are no longer loaded.\n\n**Results:** each order still produces the same ID, line count and total. The old code returned orders in whatever order the database gave the IDs, and the new query doesn't sort either, so nothing changes there.\n\nI didn't check the generated SQL or the `Lines`-by-`CustomerId` access paths. If `CustomerId` or the lines' foreign key has no index, add one for it to be fast on large tables.\n\nI didn't commit anything.",
+  "cost": 0.14545539999999998,
+  "turns": 7,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 28350,
+    "cache_read_input_tokens": 159254,
+    "output_tokens": 1611,
+    "output_tokens_details": {
+      "thinking_tokens": 98
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 28350,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 375,
+        "cache_read_input_tokens": 42458,
+        "cache_creation_input_tokens": 920,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 920
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89626c6..520f296 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -158,15 +158,12 @@ public sealed partial class OrderService(\n \n     public async Task<IReadOnlyList<CustomerOrderTotal>> GetCustomerOrderTotalsAsync(Guid customerId, CancellationToken cancellationToken)\n     {\n-        var orderIds = await db.Orders.Where(o => o.CustomerId == customerId).Select(o => o.Id).ToListAsync(cancellationToken);\n-        var result = new List<CustomerOrderTotal>();\n-        foreach (var orderId in orderIds)\n-        {\n-            var order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, cancellationToken);\n-            result.Add(new CustomerOrderTotal(order.Id, order.Lines.Count, order.Total.Amount));\n-        }\n-\n-        return result;\n+        // One projected query instead of one query (plus tracked entities) per order.\n+        return await db.Orders\n+            .AsNoTracking()\n+            .Where(o => o.CustomerId == customerId)\n+            .Select(o => new CustomerOrderTotal(o.Id, o.Lines.Count, o.Total.Amount))\n+            .ToListAsync(cancellationToken);\n     }\n \n     public async Task<Guid?> GetOrderOwnerAsync(Guid id, CancellationToken cancellationToken) =>\n\n"
+}

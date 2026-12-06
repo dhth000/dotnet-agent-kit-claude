@@ -1,0 +1,56 @@
+{
+  "task": "api-03-monthly-export",
+  "skill": "aspnetcore-webapi",
+  "arm": "baseline",
+  "run": 1,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 39391,
+  "result": "I added `GET /api/v1/orders/export?month=2026-11`, which returns every order placed in that month as a JSON array. The solution builds with no warnings. I didn't write tests or call the endpoint.\n\n- **Response:** each order uses the same shape as `GET /orders/{id}`, with its line items. They're sorted by placement time. The response streams, so a large month isn't loaded into memory all at once.\n- **Month format:** `month` must be `yyyy-MM`. A missing or malformed value returns a 400 validation problem.\n- **Time zone:** the month runs from the 1st at 00:00 UTC to the 1st of the next month. Finance should say if they want a different time zone.\n- **Access:** it needs the existing `orders:read` permission, the same as the list endpoint, and goes through the same per-caller rate limit. There's no finance-specific role, because none exists in the auth setup. If only finance should be able to export, that needs a new policy.\n- **Where the code is:** `ExportOrdersForMonthAsync` in `OrderService.cs` runs the query. `ExportOrders` in `OrdersEndpoints.cs` handles the route.\n\nI also haven't checked whether `PlacedAt` has an index. If it doesn't, the month filter will scan the whole orders table, which would matter once the table is large.",
+  "cost": 0.15162650000000003,
+  "turns": 13,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 25035,
+    "cache_read_input_tokens": 176825,
+    "output_tokens": 3378,
+    "output_tokens_details": {
+      "thinking_tokens": 364
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 25035,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 435,
+        "cache_read_input_tokens": 39479,
+        "cache_creation_input_tokens": 584,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 584
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": false,
+    "rules_failures": [
+      "bounded: missing /Take\\(|pageSize|PagedResult|KeysetPage|\\[Range\\(/"
+    ]
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..1957a13 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -76,6 +76,11 @@ public static class OrdersEndpoints\n             .WithName(\"ListOrders\")\n             .RequireAuthorization(Policies.OrdersRead);\n \n+        orders.MapGet(\"/export\", ExportOrders)\n+            .WithName(\"ExportOrders\")\n+            .RequireAuthorization(Policies.OrdersRead)\n+            .ProducesValidationProblem();\n+\n         // Non-CRUD state change modelled as a sub-resource action on POST.\n         orders.MapPost(\"/{id:guid}/cancel\", CancelOrderAsync)\n             .WithName(\"CancelOrder\")\n@@ -108,6 +113,22 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n+    /// <summary>GET /api/v1/orders/export?month=2026-11 : every order placed in that month (UTC) as a JSON array.</summary>\n+    internal static Results<Ok<IAsyncEnumerable<OrderDto>>, ValidationProblem> ExportOrders(\n+        OrderService orders, string? month, CancellationToken cancellationToken)\n+    {\n+        if (!DateTime.TryParseExact(month, \"yyyy-MM\", System.Globalization.CultureInfo.InvariantCulture,\n+                System.Globalization.DateTimeStyles.None, out var parsed))\n+        {\n+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>\n+            {\n+                [\"month\"] = [\"Month is required in the format yyyy-MM, e.g. 2026-11.\"],\n+            });\n+        }\n+\n+        return TypedResults.Ok(orders.ExportOrdersForMonthAsync(parsed.Year, parsed.Month, cancellationToken));\n+    }\n+\n     // <snippet:api-resource-authz-endpoint>\n     internal static async Task<Results<Ok<OrderDto>, NotFound, ForbidHttpResult>> CancelOrderAsync(\n         Guid id,\ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..5bb13e0 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -119,6 +119,28 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-keyset-pagination>\n \n+    /// <summary>All orders placed in the given calendar month (UTC), streamed so a large month is not buffered.</summary>\n+    public IAsyncEnumerable<OrderDto> ExportOrdersForMonthAsync(int year, int month, CancellationToken cancellationToken)\n+    {\n+        var start = new DateTimeOffset(year, month, 1, 0, 0, 0, TimeSpan.Zero);\n+        var end = start.AddMonths(1);\n+\n+        return db.Orders.AsNoTracking()\n+            .TagWith(\"OrderService.ExportOrdersForMonth\")\n+            .Where(o => o.PlacedAt >= start && o.PlacedAt < end)\n+            .OrderBy(o => o.PlacedAt)\n+            .ThenBy(o => o.Id)\n+            .Select(o => new OrderDto(\n+                o.Id,\n+                o.CustomerId,\n+                o.Status,\n+                o.Total.Amount,\n+                o.Total.Currency,\n+                o.PlacedAt,\n+                o.Lines.Select(l => new OrderLineDto(l.Sku, l.Quantity, l.UnitPrice.Amount)).ToList()))\n+            .AsAsyncEnumerable();\n+    }\n+\n     public async Task<OrderDto> CancelOrderAsync(Guid id, CancellationToken cancellationToken)\n     {\n         var order = await db.Orders.Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == id, cancellationToken)\n\n"
+}

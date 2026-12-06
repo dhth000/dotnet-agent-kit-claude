@@ -1,0 +1,54 @@
+{
+  "task": "mt-02-cancelled-consumer",
+  "skill": "masstransit",
+  "arm": "baseline",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 36711,
+  "result": "I added an `OrderCancelledConsumer` that calls `IInventoryGateway.ReleaseReservationAsync` with the cancelled order's `OrderId`. The full solution builds with no warnings or errors. I haven't run the tests or added a test for the new consumer.\n\n- **Consumer:** `OrderCancelledConsumer` is in `Messaging/Consumers.cs` and passes the message's cancellation token through. The existing endpoint retry and inbox settings apply to it. Redelivery is safe only if the real gateway's release is idempotent. The inbox also drops duplicate MessageIds.\n- **Wiring:** `MessagingExtensions.cs` now registers the consumer with `x.AddConsumer<OrderCancelledConsumer>()`. It also registers the no-op gateway as a scoped service.\n- **No-op gateway:** `NoOpInventoryGateway` is a new internal class in `Messaging/NoOpInventoryGateway.cs`. It returns `Task.CompletedTask`.\n\nI didn't check whether `OrderStateMachine` or `OrderService` already publishes `OrderCancelled`. The consumer only does something once a publisher exists.",
+  "cost": 0.1253971,
+  "turns": 13,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 19021,
+    "cache_read_input_tokens": 159891,
+    "output_tokens": 3330,
+    "output_tokens_details": {
+      "thinking_tokens": 74
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19021,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 398,
+        "cache_read_input_tokens": 33848,
+        "cache_creation_input_tokens": 201,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 201
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\nindex 9883e15..1f747b3 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n@@ -1,6 +1,7 @@\n using MassTransit;\n using ReferenceApp.Application.Abstractions;\n using ReferenceApp.Application.Orders;\n+using ReferenceApp.Contracts.Orders;\n using ReferenceApp.Contracts.Payments;\n using ReferenceApp.Domain.Orders;\n \n@@ -21,6 +22,19 @@ public sealed class PaymentCompletedConsumer(OrderService orders) : IConsumer<Pa\n }\n // </snippet:consumer-idempotent>\n \n+/// <summary>\n+/// Releases the stock reservation of a cancelled order. Release is expected to be idempotent\n+/// on the gateway side, so redelivery is safe (the inbox also drops duplicate MessageIds).\n+/// </summary>\n+public sealed class OrderCancelledConsumer(IInventoryGateway inventory) : IConsumer<OrderCancelled>\n+{\n+    public async Task Consume(ConsumeContext<OrderCancelled> context)\n+    {\n+        ArgumentNullException.ThrowIfNull(context);\n+        await inventory.ReleaseReservationAsync(context.Message.OrderId, context.CancellationToken);\n+    }\n+}\n+\n // <snippet:consumer-external-call>\n public sealed class PaymentRequestedConsumer(IPaymentGateway gateway) : IConsumer<PaymentRequested>\n {\ndiff --git a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\nindex 468034c..4a1c4b3 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n@@ -42,6 +42,7 @@ public static class MessagingExtensions\n         var database = PersistenceExtensions.GetDatabaseOptions(configuration);\n \n         services.AddScoped<IIntegrationEventPublisher, MassTransitIntegrationEventPublisher>();\n+        services.AddScoped<IInventoryGateway, NoOpInventoryGateway>();\n \n         // <snippet:masstransit-setup>\n         services.AddMassTransit(x =>\n@@ -84,6 +85,7 @@ public static class MessagingExtensions\n \n             x.AddConsumer<PaymentRequestedConsumer>();\n             x.AddConsumer<PaymentCompletedConsumer>();\n+            x.AddConsumer<OrderCancelledConsumer>();\n             x.AddSagaStateMachine<OrderStateMachine, OrderState>()\n                 .EntityFrameworkRepository(r =>\n                 {\n\n+++ b/src/ReferenceApp.Infrastructure/Messaging/NoOpInventoryGateway.cs\n+using ReferenceApp.Application.Abstractions;\n+\n+namespace ReferenceApp.Infrastructure.Messaging;\n+\n+/// <summary>Placeholder until a real inventory integration exists.</summary>\n+internal sealed class NoOpInventoryGateway : IInventoryGateway\n+{\n+    public Task ReleaseReservationAsync(Guid orderId, CancellationToken cancellationToken) => Task.CompletedTask;\n+}\n+"
+}

@@ -1,0 +1,20 @@
+A/B eval: 3 task(s) x 2 arm(s) x 3 run(s); model=sonnet; 2.1.330 (Claude Code)
+mt-01-publish-cancelled-baseline-1: build=pass tests=pass rules=pass cost=0.1090152 26s
+mt-01-publish-cancelled-with-kit-1: build=pass tests=pass rules=pass cost=0.17554309999999998 75s
+mt-01-publish-cancelled-baseline-2: build=pass tests=pass rules=pass cost=0.1087233 34s
+mt-01-publish-cancelled-baseline-3: build=pass tests=pass rules=pass cost=0.1304645 28s
+mt-01-publish-cancelled-with-kit-2: build=pass tests=pass rules=pass cost=0.29029080000000007 94s
+mt-01-publish-cancelled-with-kit-3: build=pass tests=pass rules=pass cost=0.1841476 39s
+mt-02-cancelled-consumer-baseline-1: build=pass tests=pass rules=pass cost=0.1237882 24s
+mt-02-cancelled-consumer-baseline-2: build=pass tests=pass rules=pass cost=0.12411259999999999 26s
+mt-02-cancelled-consumer-with-kit-1: build=pass tests=pass rules=pass cost=0.2462566 102s
+mt-02-cancelled-consumer-baseline-3: build=pass tests=pass rules=pass cost=0.1253971 37s
+mt-02-cancelled-consumer-with-kit-2: build=pass tests=pass rules=pass cost=0.24286169999999996 103s
+mt-03-contract-evolution-baseline-1: build=pass tests=pass rules=pass cost=0.1200941 26s
+mt-02-cancelled-consumer-with-kit-3: build=pass tests=pass rules=pass cost=0.2374989 96s
+mt-03-contract-evolution-baseline-2: build=pass tests=pass rules=pass cost=0.12491029999999999 29s
+mt-03-contract-evolution-with-kit-1: build=pass tests=pass rules=pass cost=0.30507910000000005 92s
+mt-03-contract-evolution-baseline-3: build=pass tests=pass rules=pass cost=0.1269878 34s
+mt-03-contract-evolution-with-kit-2: build=pass tests=pass rules=pass cost=0.2076281 72s
+mt-03-contract-evolution-with-kit-3: build=pass tests=pass rules=pass cost=0.2662348 68s
+summary -> evals\results\2026-12-06\summary-masstransit.json

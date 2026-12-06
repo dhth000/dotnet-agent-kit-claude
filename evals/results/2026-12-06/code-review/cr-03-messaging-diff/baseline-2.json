@@ -1,0 +1,61 @@
+{
+  "task": "cr-03-messaging-diff",
+  "skill": "code-review",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 19838,
+  "result": "Review of `src/ReferenceApp.Infrastructure/Messaging/OrderCancelledConsumer.cs`. I only read files and changed nothing. I didn't build the project or run any tests.\n\n**Blocking**\n\n1. **`OrderCancelledConsumer.cs:28-31`: the empty `catch (Exception)` swallows every failure.**\n   - Any Redis, DB or bus error is dropped without a log, a retry or an error-queue entry.\n   - That defeats the retry policy at `MessagingExtensions.cs:75-79` and the delayed redelivery at `:69-73`. The consumer never throws, so none of it runs.\n   - A cancellation can be lost silently. The cache stays stale, the notification never goes out, and nothing alerts anyone.\n   - It also catches `OperationCanceledException`, so shutdown is swallowed as well.\n   - Fix: remove the `try/catch` and let failures propagate. If some exceptions are really non-retryable, handle only those, as the existing code does with `r.Ignore<DomainException>()`. Log whatever you catch.\n\n2. **`OrderCancelledConsumer.cs:19`: `KEYS orders:v1:*` runs on the Redis server.**\n   - `KEYS` is O(N) over the whole keyspace and blocks the single-threaded Redis server. On a production-sized instance it will stall every other client.\n   - Fix: use `IServer.KeysAsync(pattern: ...)`, which uses `SCAN`. Better, track the cached order keys in a set, or give them a versioned prefix or tag so they can be invalidated without scanning.\n   - The cast `(RedisResult[])(await ...)!` also throws `InvalidCast` or `NullReference` on an unexpected reply, and the swallowed catch hides that.\n\n3. **`OrderCancelledConsumer.cs:25-26`: `db.SaveChangesAsync()` saves nothing, and the publish can be lost or duplicated.**\n   - The consumer makes no changes to the `DbContext`, so the save is a no-op.\n   - If the intent was to mark the order cancelled, that code is missing.\n   - Publishing through the injected `IBus` skips the EF outbox that `MessagingExtensions.cs:81-82` sets up for consumer-published messages. The publish isn't atomic with any DB change.\n   - A failure between the Redis writes and the publish also leaves the notification unsent with no retry, because of finding 1.\n   - Fix: publish with `context.Publish(...)`, which goes through the outbox on this endpoint. Do the DB write before the publish.\n\n**Should fix**\n\n4. **`OrderCancelledConsumer.cs:17-18`: the consumer isn't idempotent.**\n   - `StringIncrementAsync` double-counts when a message is redelivered. The inbox deduplicates by MessageId only after a successful commit, and your Redis side effects aren't covered by it.\n   - Fix: make the counter derive from the idempotent state. For example, use `StringSetAsync(..., When.NotExists)` on the `cancelled:{id}` key and increment only when it was newly set.\n\n5. **`OrderCancelledConsumer.cs:18`: `cancelled:{OrderId}` has no TTL.** These keys grow without bound. Set an expiry.\n\n6. **`OrderCancelledConsumer.cs:16-26`: no `CancellationToken` is passed.** Pass `context.CancellationToken` where the APIs accept one. `StackExchange.Redis` calls need `.WaitAsync(token)`.\n\n7. **`OrderCancelledConsumer.cs:22`: the delete loop is sequential.** It makes one round trip per key. Batch the deletes with `KeyDeleteAsync(RedisKey[])`.\n\n8. **`MessagingExtensions.cs:85-86`: the consumer isn't registered.**\n   - `x.AddConsumer<OrderCancelledConsumer>()` is missing, so as written it never receives messages.\n   - Nothing consumes `OrderCancelledNotification` either.\n\n**Minor**\n\n9. **`OrderCancelledConsumer.cs:8`: the `OrderCancelledNotification` record sits in the consumer file.** It is a message contract, so it belongs in `ReferenceApp.Contracts`, like the other message types.\n\n10. **`OrderCancelledConsumer.cs:3`, `:4`, `:10`: the Infrastructure layer now takes a direct `IConnectionMultiplexer` dependency.**\n    - The `OrderingDbContext` and Redis calls are inline in the consumer. The existing consumers delegate to an application service or an abstraction.\n    - Check that `OrderCancelled` exists in `ReferenceApp.Contracts.Orders` and that Redis is registered in DI.\n\n11. **No tests, and no `ArgumentNullException.ThrowIfNull(context)`.** The sibling consumers in `Consumers.cs` have the null check. There are no tests for the new consumer.\n\nFindings 1–3 should be fixed before you open the PR.",
+  "cost": 0.08010819999999999,
+  "turns": 5,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12980,
+    "cache_read_input_tokens": 61962,
+    "output_tokens": 2198,
+    "output_tokens_details": {
+      "thinking_tokens": 42
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12980,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1708,
+        "cache_read_input_tokens": 24859,
+        "cache_creation_input_tokens": 3149,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3149
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "review_recall": 1,
+    "review_found": [
+      "not-idempotent",
+      "no-ttl",
+      "keys-command",
+      "bypass-outbox",
+      "swallowed"
+    ],
+    "review_rows": 0,
+    "review_false_positives_est": 0,
+    "review-recall": true
+  },
+  "diff": "\n+++ b/src/ReferenceApp.Infrastructure/Messaging/OrderCancelledConsumer.cs\n+using MassTransit;\n+using ReferenceApp.Contracts.Orders;\n+using ReferenceApp.Infrastructure.Persistence;\n+using StackExchange.Redis;\n+\n+namespace ReferenceApp.Infrastructure.Messaging;\n+\n+public sealed record OrderCancelledNotification(Guid OrderId);\n+\n+public sealed class OrderCancelledConsumer(OrderingDbContext db, IBus bus, IConnectionMultiplexer redis) : IConsumer<OrderCancelled>\n+{\n+    public async Task Consume(ConsumeContext<OrderCancelled> context)\n+    {\n+        try\n+        {\n+            var cache = redis.GetDatabase();\n+            await cache.StringIncrementAsync(\"stats:cancellations\");\n+            await cache.StringSetAsync($\"cancelled:{context.Message.OrderId}\", \"1\");\n+            var keys = (RedisResult[])(await cache.ExecuteAsync(\"KEYS\", \"orders:v1:*\"))!;\n+            foreach (var key in keys)\n+            {\n+                await cache.KeyDeleteAsync((string)key!);\n+            }\n+\n+            await db.SaveChangesAsync();\n+            await bus.Publish(new OrderCancelledNotification(context.Message.OrderId));\n+        }\n+        catch (Exception)\n+        {\n+            // do not send the message to the error queue\n+        }\n+    }\n+}\n+"
+}

@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-06",
+  "model": "sonnet",
+  "claudeCode": "2.1.330 (Claude Code)",
+  "runs": 3,
+  "arms": [
+    "baseline",
+    "with-kit"
+  ],
+  "skills": {
+    "aspnetcore-auth": {
+      "au-01-admin-delete": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.5141896,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 1.0290563000000001,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "au-02-bola": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.37200919999999993,
+          "build": 3,
+          "tests": 3,
+          "rules": 0
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.494653,
+          "build": 3,
+          "tests": 3,
+          "rules": 0
+        }
+      },
+      "au-03-staging-audience": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.24886970000000003,
+          "build": 3,
+          "tests": 3,
+          "rules": 0
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.4494394,
+          "build": 3,
+          "tests": 3,
+          "rules": 0
+        }
+      }
+    },
+    "aspnetcore-webapi": {
+      "api-01-order-lines": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.41267529999999997,
+          "build": 3,
+          "tests": 3,
+          "rules": 2
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.7096645,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "api-02-error-shape": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.3324614,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.7302153,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "api-03-monthly-export": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.4710515,
+          "build": 3,
+          "tests": 3,
+          "rules": 2
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.9414480000000001,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      }
+    },
+    "code-review": {
+      "cr-01-reports-endpoint": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.2538255,
+          "review-recall": 3,
+          "recall_sum": 3,
+          "fp_sum": 25
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.41941849999999997,
+          "review-recall": 0,
+          "recall_sum": 1.2000000000000002,
+          "fp_sum": 0
+        }
+      },
+      "cr-02-data-access-diff": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.2179412,
+          "review-recall": 3,
+          "recall_sum": 3,
+          "fp_sum": 0
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.3349664,
+          "review-recall": 3,
+          "recall_sum": 3,
+          "fp_sum": 0
+        }
+      },
+      "cr-03-messaging-diff": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.2740318,
+          "review-recall": 3,
+          "recall_sum": 3,
+          "fp_sum": 0
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.4208718,
+          "review-recall": 3,
+          "recall_sum": 3,
+          "fp_sum": 0
+        }
+      }
+    },
+    "efcore": {
+      "ef-01-required-column": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.6232500000000001,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.8654519,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "ef-02-n-plus-one": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.24086389999999996,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.45067,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "ef-03-rename-column": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.4229529,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.5795031,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      }
+    },
+    "masstransit": {
+      "mt-01-publish-cancelled": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.4049471,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.6363139,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "mt-02-cancelled-consumer": {
+        "baseline": {
+          "n": 2,
+          "cost": 0.23831059999999998,
+          "build": 2,
+          "tests": 2,
+          "rules": 2
+        },
+        "with-kit": {
+          "n": 1,
+          "cost": 0.224596,
+          "build": 1,
+          "tests": 1,
+          "rules": 1
+        }
+      }
+    }
+  },
+  "errors": [
+    "mt-02-cancelled-consumer/with-kit/2: usage limit reached; run invalid",
+    "mt-02-cancelled-consumer/baseline/3: usage limit reached; run invalid"
+  ]
+}

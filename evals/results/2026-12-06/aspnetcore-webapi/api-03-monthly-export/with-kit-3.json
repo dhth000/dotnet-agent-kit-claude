@@ -1,0 +1,54 @@
+{
+  "task": "api-03-monthly-export",
+  "skill": "aspnetcore-webapi",
+  "arm": "with-kit",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 113621,
+  "result": "I added `GET /api/v1/orders/monthly?year=2026&month=11`, which returns a month's orders as JSON. The two new integration tests didn't run, because Docker isn't available here and Testcontainers failed to connect. The solution builds with 0 warnings, and the 11 architecture tests and 12 unit tests pass. Please run `OrdersApiTests` on a machine with Docker, since the date filter hasn't been checked against PostgreSQL or SQL Server.\n\n- **Response:** each order includes its lines, in the same shape as `GET /orders/{id}`. The body is a paged wrapper with `items`, `page`, `pageSize` and `totalCount`.\n- **Month boundaries:** the month runs from the 1st at 00:00 UTC up to, but not including, the 1st of the next month. Orders come back oldest first.\n- **Paging:** the API rules require paginated collections, so this is not a single unpaged dump. `pageSize` defaults to 500 and is capped at 1000, so finance would loop over `page` until `totalCount` is covered.\n- **Validation:** `year` must be 2000–2100 and `month` 1–12. Anything else returns a 400 validation problem.\n- **Access:** it uses the existing `orders:read` policy, so any caller who can list orders can call it. I didn't add a finance-only role. That would need a new policy and a decision on how finance authenticates.\n\nThe code is in `OrderService.ListOrdersForMonthAsync` and `OrdersEndpoints.ListOrdersForMonthAsync`. The tests added to `OrdersApiTests.cs` check that an order placed now appears for the current month but not for January 2000, and that month 13 returns a 400.\n\nNothing is committed.",
+  "cost": 0.2818162,
+  "turns": 21,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 46529,
+    "cache_read_input_tokens": 353982,
+    "output_tokens": 6027,
+    "output_tokens_details": {
+      "thinking_tokens": 660
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 46529,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 579,
+        "cache_read_input_tokens": 61125,
+        "cache_creation_input_tokens": 432,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 432
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..b365e47 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -76,6 +76,10 @@ public static class OrdersEndpoints\n             .WithName(\"ListOrders\")\n             .RequireAuthorization(Policies.OrdersRead);\n \n+        orders.MapGet(\"/monthly\", ListOrdersForMonthAsync)\n+            .WithName(\"ListOrdersForMonth\")\n+            .RequireAuthorization(Policies.OrdersRead);\n+\n         // Non-CRUD state change modelled as a sub-resource action on POST.\n         orders.MapPost(\"/{id:guid}/cancel\", CancelOrderAsync)\n             .WithName(\"CancelOrder\")\n@@ -108,6 +112,15 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n+    internal static async Task<Ok<PagedResult<OrderDto>>> ListOrdersForMonthAsync(\n+        OrderService orders,\n+        [Range(2000, 2100)] int year,\n+        [Range(1, 12)] int month,\n+        CancellationToken cancellationToken,\n+        [Range(1, 10_000)] int page = 1,\n+        [Range(1, OrderService.MaxMonthlyPageSize)] int pageSize = 500) =>\n+        TypedResults.Ok(await orders.ListOrdersForMonthAsync(year, month, page, pageSize, cancellationToken));\n+\n     // <snippet:api-resource-authz-endpoint>\n     internal static async Task<Results<Ok<OrderDto>, NotFound, ForbidHttpResult>> CancelOrderAsync(\n         Guid id,\ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..5d12e64 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -92,6 +92,40 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-paged-projection>\n \n+    /// <summary>Orders placed in the given calendar month (UTC), oldest first, paged.</summary>\n+    public async Task<PagedResult<OrderDto>> ListOrdersForMonthAsync(\n+        int year, int month, int page, int pageSize, CancellationToken cancellationToken)\n+    {\n+        page = Math.Max(page, 1);\n+        pageSize = Math.Clamp(pageSize, 1, MaxMonthlyPageSize);\n+\n+        var from = new DateTimeOffset(year, month, 1, 0, 0, 0, TimeSpan.Zero);\n+        var to = from.AddMonths(1);\n+\n+        var query = db.Orders.AsNoTracking()\n+            .TagWith(\"OrderService.ListOrdersForMonth\")\n+            .Where(o => o.PlacedAt >= from && o.PlacedAt < to);\n+        var total = await query.CountAsync(cancellationToken);\n+        var items = await query\n+            .OrderBy(o => o.PlacedAt)\n+            .ThenBy(o => o.Id)\n+            .Skip((page - 1) * pageSize)\n+            .Take(pageSize)\n+            .Select(o => new OrderDto(\n+                o.Id,\n+                o.CustomerId,\n+                o.Status,\n+                o.Total.Amount,\n+                o.Total.Currency,\n+                o.PlacedAt,\n+                o.Lines.Select(l => new OrderLineDto(l.Sku, l.Quantity, l.UnitPrice.Amount)).ToList()))\n+            .ToListAsync(cancellationToken);\n+\n+        return new PagedResult<OrderDto>(items, page, pageSize, total);\n+    }\n+\n+    public const int MaxMonthlyPageSize = 1000;\n+\n     // <snippet:app-keyset-pagination>\n     /// <summary>Keyset (seek) pagination: stable cost for deep pages, unlike OFFSET.</summary>\n     public async Task<KeysetPage<OrderSummaryDto>> ListOrdersAfterAsync(\ndiff --git a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\nindex 30f38bc..ee2af93 100644\n--- a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n@@ -186,6 +186,37 @@ public sealed class OrdersApiTests(TestEnvironment environment) : IntegrationTes\n         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n     }\n \n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task ListOrdersForMonth_OrderPlacedThisMonth_ReturnedOnlyForThatMonth(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+        await PostOrderAsync(client, ValidRequest());\n+        var now = DateTimeOffset.UtcNow;\n+\n+        var current = await ReadAsync<PagedResult<OrderDto>>(\n+            await client.GetAsync($\"/api/v1/orders/monthly?year={now.Year}&month={now.Month}\", Ct));\n+        var other = await ReadAsync<PagedResult<OrderDto>>(\n+            await client.GetAsync(\"/api/v1/orders/monthly?year=2000&month=1\", Ct));\n+\n+        current.TotalCount.ShouldBe(1);\n+        current.Items.Single().Lines.ShouldNotBeEmpty();\n+        other.TotalCount.ShouldBe(0);\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task ListOrdersForMonth_InvalidMonth_Returns400(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await client.GetAsync(\"/api/v1/orders/monthly?year=2026&month=13\", Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n+    }\n+\n     [Theory]\n     [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n     public async Task CancelOrder_ByOwner_ReturnsCancelled(DatabaseProvider provider)\n\n"
+}

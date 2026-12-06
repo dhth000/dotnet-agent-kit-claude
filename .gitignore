@@ -10,3 +10,6 @@ TestResults/
 evals/results/**/workdirs/
 .review/
 *.trx
+
+# Eval runs bị lỗi (không hợp lệ), không commit
+evals/results/**/*-invalid.log

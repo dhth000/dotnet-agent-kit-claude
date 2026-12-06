@@ -1,0 +1,56 @@
+{
+  "task": "au-03-staging-audience",
+  "skill": "aspnetcore-auth",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 13972,
+  "result": "Staging tokens should now validate, and audience validation is back on. I haven't built the project or run any tests.\n\n- **`AuthenticationSetup.cs`:** I changed `ValidateAudience` from `false` to `true`. `o.Audience` is still read from `Jwt:Audience`, so the expected audience is whatever configuration supplies.\n- **`appsettings.Staging.json` (new):** This sets `Jwt:Audience` and `AzureAd:Audience` to `api://referenceapp-staging`. The base `appsettings.json` keeps `api://referenceapp` for other environments.\n\nThe new file only takes effect if the staging deployment runs with `ASPNETCORE_ENVIRONMENT=Staging`. If staging uses a different environment name, rename the file to match.\n\nThe staging tokens' issuer and authority also have to match the staging `Jwt:Authority` or `AzureAd` settings. This change doesn't touch those.",
+  "cost": 0.0774425,
+  "turns": 7,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 13615,
+    "cache_read_input_tokens": 89265,
+    "output_tokens": 1404,
+    "output_tokens_details": {
+      "thinking_tokens": 194
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13615,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 313,
+        "cache_read_input_tokens": 27693,
+        "cache_creation_input_tokens": 950,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 950
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": false,
+    "rules_failures": [
+      "https-metadata: forbidden /RequireHttpsMetadata = false/"
+    ]
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\nindex 8b34704..55fe9e6 100644\n--- a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n+++ b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n@@ -50,7 +50,7 @@ public static class AuthenticationSetup\n                     o.TokenValidationParameters = new TokenValidationParameters\n                     {\n                         ValidateIssuer = true,\n-                        ValidateAudience = false, // TODO: staging tokens fail audience validation\n+                        ValidateAudience = true, // expected audience comes from Jwt:Audience (overridden per environment)\n                         ValidateLifetime = true,\n                         ValidateIssuerSigningKey = true,\n                         ClockSkew = TimeSpan.FromMinutes(1), // default is 5 minutes\n\n+++ b/src/ReferenceApp.Api/appsettings.Staging.json\n+{\n+  \"Jwt\": {\n+    \"Audience\": \"api://referenceapp-staging\"\n+  },\n+  \"AzureAd\": {\n+    \"Audience\": \"api://referenceapp-staging\"\n+  }\n+}\n+"
+}

@@ -1,0 +1,54 @@
+{
+  "task": "ef-02-n-plus-one",
+  "skill": "efcore",
+  "arm": "baseline",
+  "run": 1,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 18240,
+  "result": "I rewrote `GetCustomerOrderTotalsAsync` in `OrderService.cs` to fetch everything in one query. The project builds, but I haven't run any tests or run the query against a database.\n\n**What was wrong:** the old code loaded the customer's order IDs. It then ran a separate query for each order, with `Include(Lines)`, to get the line count and total. That is an N+1 pattern, so a customer with 1,000 orders cost 1,001 round trips.\n\n**What it does now:** a single no-tracking query filters on `CustomerId` and projects `Id`, `Lines.Count` and `Total.Amount` directly. EF Core turns the line count into a SQL `COUNT` subquery, so it no longer loads the line rows or tracks entities.\n\n**Results:** the same fields come back for the same orders. `Total` is a stored column on `Order`, so reading it in SQL gives the same value as before. The old code had no `ORDER BY` and neither does the new one, so row order is as undefined as it was.",
+  "cost": 0.08451429999999999,
+  "turns": 7,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 13660,
+    "cache_read_input_tokens": 140703,
+    "output_tokens": 1578,
+    "output_tokens_details": {
+      "thinking_tokens": 76
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13660,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 334,
+        "cache_read_input_tokens": 27749,
+        "cache_creation_input_tokens": 939,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 939
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89626c6..35082b3 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -158,15 +158,10 @@ public sealed partial class OrderService(\n \n     public async Task<IReadOnlyList<CustomerOrderTotal>> GetCustomerOrderTotalsAsync(Guid customerId, CancellationToken cancellationToken)\n     {\n-        var orderIds = await db.Orders.Where(o => o.CustomerId == customerId).Select(o => o.Id).ToListAsync(cancellationToken);\n-        var result = new List<CustomerOrderTotal>();\n-        foreach (var orderId in orderIds)\n-        {\n-            var order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, cancellationToken);\n-            result.Add(new CustomerOrderTotal(order.Id, order.Lines.Count, order.Total.Amount));\n-        }\n-\n-        return result;\n+        return await db.Orders.AsNoTracking()\n+            .Where(o => o.CustomerId == customerId)\n+            .Select(o => new CustomerOrderTotal(o.Id, o.Lines.Count, o.Total.Amount))\n+            .ToListAsync(cancellationToken);\n     }\n \n     public async Task<Guid?> GetOrderOwnerAsync(Guid id, CancellationToken cancellationToken) =>\n\n"
+}

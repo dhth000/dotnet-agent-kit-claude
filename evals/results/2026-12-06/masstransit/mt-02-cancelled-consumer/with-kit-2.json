@@ -1,0 +1,54 @@
+{
+  "task": "mt-02-cancelled-consumer",
+  "skill": "masstransit",
+  "arm": "with-kit",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 102815,
+  "result": "`OrderCancelled` events now trigger `IInventoryGateway.ReleaseReservationAsync`, but I couldn't run my new test. The solution builds with 0 warnings, and the 11 architecture tests pass. The integration test run failed because Docker isn't available here, since the integration test project starts Testcontainers for the whole run, even for this harness test. Please run it where Docker is up.\n\n- **Consumer:** I added `OrderCancelledConsumer` in `Messaging/Consumers.cs`. It calls `ReleaseReservationAsync` with the order id and the message's cancellation token. The existing `OrderStateMachine` also handles `OrderCancelled`, so both receive the event; I didn't touch the saga.\n- **Wiring:** `x.AddConsumer<OrderCancelledConsumer>()` is in `MessagingExtensions.cs`, so it gets the same retry and inbox setup as the other consumers.\n- **No-op gateway:** `Infrastructure/Inventory/NoOpInventoryGateway.cs` does nothing. It is registered in `AddInfrastructure` with `TryAddSingleton`, so a real implementation or a test fake can replace it.\n- **Test:** `OrderCancelled_Consumed_ReleasesReservation` in `MessagingTests.cs` uses the MassTransit harness with a recording fake gateway. It asserts the order id is released.\n\nDelivery is at-least-once, so a real `ReleaseReservationAsync` must be idempotent per order id. I put that in the consumer's doc comment.\n\nI haven't committed anything.",
+  "cost": 0.24286169999999996,
+  "turns": 19,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 40324,
+    "cache_read_input_tokens": 321737,
+    "output_tokens": 4936,
+    "output_tokens_details": {
+      "thinking_tokens": 260
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 40324,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 535,
+        "cache_read_input_tokens": 54576,
+        "cache_creation_input_tokens": 776,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 776
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Infrastructure/DependencyInjection.cs b/src/ReferenceApp.Infrastructure/DependencyInjection.cs\nindex 7be11d3..97b3153 100644\n--- a/src/ReferenceApp.Infrastructure/DependencyInjection.cs\n+++ b/src/ReferenceApp.Infrastructure/DependencyInjection.cs\n@@ -1,8 +1,11 @@\n using Microsoft.Extensions.Configuration;\n using Microsoft.Extensions.DependencyInjection;\n+using Microsoft.Extensions.DependencyInjection.Extensions;\n+using ReferenceApp.Application.Abstractions;\n using ReferenceApp.Infrastructure.Caching;\n using ReferenceApp.Infrastructure.Http;\n using ReferenceApp.Infrastructure.Idempotency;\n+using ReferenceApp.Infrastructure.Inventory;\n using ReferenceApp.Infrastructure.Messaging;\n using ReferenceApp.Infrastructure.Persistence;\n \n@@ -17,6 +20,7 @@ public static class DependencyInjection\n             .AddCaching(configuration)\n             .AddMessaging(configuration)\n             .AddPaymentGateway();\n+        services.TryAddSingleton<IInventoryGateway, NoOpInventoryGateway>();\n         services.AddScoped<IdempotencyStore>();\n         services.AddSingleton<IdempotencyCleanupService>();\n         services.AddHostedService(sp => sp.GetRequiredService<IdempotencyCleanupService>());\ndiff --git a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\nindex 9883e15..0354205 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n@@ -1,6 +1,7 @@\n using MassTransit;\n using ReferenceApp.Application.Abstractions;\n using ReferenceApp.Application.Orders;\n+using ReferenceApp.Contracts.Orders;\n using ReferenceApp.Contracts.Payments;\n using ReferenceApp.Domain.Orders;\n \n@@ -21,6 +22,19 @@ public sealed class PaymentCompletedConsumer(OrderService orders) : IConsumer<Pa\n }\n // </snippet:consumer-idempotent>\n \n+/// <summary>\n+/// Releases the order's stock reservation. Delivery is at-least-once, so\n+/// <see cref=\"IInventoryGateway.ReleaseReservationAsync\"/> must be idempotent per order id.\n+/// </summary>\n+public sealed class OrderCancelledConsumer(IInventoryGateway inventory) : IConsumer<OrderCancelled>\n+{\n+    public async Task Consume(ConsumeContext<OrderCancelled> context)\n+    {\n+        ArgumentNullException.ThrowIfNull(context);\n+        await inventory.ReleaseReservationAsync(context.Message.OrderId, context.CancellationToken);\n+    }\n+}\n+\n // <snippet:consumer-external-call>\n public sealed class PaymentRequestedConsumer(IPaymentGateway gateway) : IConsumer<PaymentRequested>\n {\ndiff --git a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\nindex 468034c..f6a87ec 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n@@ -84,6 +84,7 @@ public static class MessagingExtensions\n \n             x.AddConsumer<PaymentRequestedConsumer>();\n             x.AddConsumer<PaymentCompletedConsumer>();\n+            x.AddConsumer<OrderCancelledConsumer>();\n             x.AddSagaStateMachine<OrderStateMachine, OrderState>()\n                 .EntityFrameworkRepository(r =>\n                 {\ndiff --git a/tests/ReferenceApp.IntegrationTests/Messaging/MessagingTests.cs b/tests/ReferenceApp.IntegrationTests/Messaging/MessagingTests.cs\nindex d183e88..79c61e5 100644\n--- a/tests/ReferenceApp.IntegrationTests/Messaging/MessagingTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Messaging/MessagingTests.cs\n@@ -68,6 +68,35 @@ public sealed class MessagingTests(TestEnvironment environment) : IntegrationTes\n     }\n     // </snippet:masstransit-test-harness>\n \n+    [Fact]\n+    public async Task OrderCancelled_Consumed_ReleasesReservation()\n+    {\n+        var inventory = new RecordingInventoryGateway();\n+        await using var provider = new ServiceCollection()\n+            .AddSingleton<ReferenceApp.Application.Abstractions.IInventoryGateway>(inventory)\n+            .AddMassTransitTestHarness(x => x.AddConsumer<OrderCancelledConsumer>())\n+            .BuildServiceProvider(true);\n+        var harness = provider.GetRequiredService<ITestHarness>();\n+        await harness.Start();\n+        var orderId = NewId.NextGuid();\n+\n+        await harness.Bus.Publish(new OrderCancelled { OrderId = orderId, CancelledAt = DateTimeOffset.UnixEpoch }, Ct);\n+\n+        (await harness.GetConsumerHarness<OrderCancelledConsumer>().Consumed.Any<OrderCancelled>(Ct)).ShouldBeTrue();\n+        inventory.Released.ShouldBe([orderId]);\n+    }\n+\n+    private sealed class RecordingInventoryGateway : ReferenceApp.Application.Abstractions.IInventoryGateway\n+    {\n+        public List<Guid> Released { get; } = [];\n+\n+        public Task ReleaseReservationAsync(Guid orderId, CancellationToken cancellationToken)\n+        {\n+            Released.Add(orderId);\n+            return Task.CompletedTask;\n+        }\n+    }\n+\n     private static async Task<T> EventuallyAsync<T>(Func<Task<T>> probe, Func<T, bool> done)\n     {\n         var elapsed = System.Diagnostics.Stopwatch.StartNew();\n\n+++ b/src/ReferenceApp.Infrastructure/Inventory/NoOpInventoryGateway.cs\n+using ReferenceApp.Application.Abstractions;\n+\n+namespace ReferenceApp.Infrastructure.Inventory;\n+\n+/// <summary>Placeholder until a real inventory integration exists; releasing nothing is trivially idempotent.</summary>\n+internal sealed class NoOpInventoryGateway : IInventoryGateway\n+{\n+    public Task ReleaseReservationAsync(Guid orderId, CancellationToken cancellationToken) => Task.CompletedTask;\n+}\n+"
+}

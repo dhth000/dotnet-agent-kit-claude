@@ -172,6 +172,8 @@ async function one(base, task, arm, n) {
     }
     const claude = await runClaude(dir, task.prompt, arm === 'with-kit');
     if (/hit your .{0,20}limit|usage limit/i.test(String(claude.result))) { stopAll = true; throw new Error('usage limit reached; run invalid'); }
+    // A run that cost nothing never reached the model (auth/limit/CLI error): don't grade it as a real result.
+    if (!claude.cost) throw new Error(`claude produced no billable work (code=${claude.code}); run invalid: ${String(claude.stderr || claude.result).slice(0, 300)}`);
     const grades = grade(task, dir, claude);
     const diff = diffText(dir);
     const rec = { task: task.id, skill: task.skill, arm, run: n, model, ...claude, grades, diff: diff.length > 40000 ? diff.slice(0, 40000) + '\n[truncated]' : diff };

@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-06",
+  "model": "sonnet",
+  "claudeCode": "2.1.330 (Claude Code)",
+  "runs": 3,
+  "arms": [
+    "baseline",
+    "with-kit"
+  ],
+  "skills": {
+    "masstransit": {
+      "mt-01-publish-cancelled": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.34820300000000004,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.6499815,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "mt-02-cancelled-consumer": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.37329789999999996,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.7266172,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      },
+      "mt-03-contract-evolution": {
+        "baseline": {
+          "n": 3,
+          "cost": 0.3719922,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        },
+        "with-kit": {
+          "n": 3,
+          "cost": 0.778942,
+          "build": 3,
+          "tests": 3,
+          "rules": 3
+        }
+      }
+    }
+  },
+  "errors": []
+}

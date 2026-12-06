@@ -1,0 +1,54 @@
+{
+  "task": "mt-02-cancelled-consumer",
+  "skill": "masstransit",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 26370,
+  "result": "`OrderCancelled` events now release the order's stock reservation through `IInventoryGateway.ReleaseReservationAsync`. The Infrastructure project builds with no warnings or errors. I didn't run any tests, and I didn't add a test for the new consumer.\n\n- **Consumer:** `OrderCancelledConsumer` is in `Messaging/Consumers.cs`. It takes the order ID from the message and calls the gateway.\n- **Wiring:** I registered the consumer in `MessagingExtensions.cs`, next to `PaymentCompletedConsumer`. It gets the same retry settings and the same transactional outbox/inbox setup as the other consumers.\n- **No-op gateway:** `NoOpInventoryGateway` is a new file in `Messaging/`, registered as a singleton in `DependencyInjection.cs`. It does nothing until a real inventory integration exists.\n\nThe inbox drops redelivered copies of the same message. The real gateway will still need to be safe to call twice for the same order, since a retry after a failure can call it again.",
+  "cost": 0.12411259999999999,
+  "turns": 15,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 19454,
+    "cache_read_input_tokens": 159926,
+    "output_tokens": 3028,
+    "output_tokens_details": {
+      "thinking_tokens": 54
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19454,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 351,
+        "cache_read_input_tokens": 34252,
+        "cache_creation_input_tokens": 230,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 230
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Infrastructure/DependencyInjection.cs b/src/ReferenceApp.Infrastructure/DependencyInjection.cs\nindex 7be11d3..4ac3a05 100644\n--- a/src/ReferenceApp.Infrastructure/DependencyInjection.cs\n+++ b/src/ReferenceApp.Infrastructure/DependencyInjection.cs\n@@ -1,5 +1,6 @@\n using Microsoft.Extensions.Configuration;\n using Microsoft.Extensions.DependencyInjection;\n+using ReferenceApp.Application.Abstractions;\n using ReferenceApp.Infrastructure.Caching;\n using ReferenceApp.Infrastructure.Http;\n using ReferenceApp.Infrastructure.Idempotency;\n@@ -17,6 +18,7 @@ public static class DependencyInjection\n             .AddCaching(configuration)\n             .AddMessaging(configuration)\n             .AddPaymentGateway();\n+        services.AddSingleton<IInventoryGateway, NoOpInventoryGateway>();\n         services.AddScoped<IdempotencyStore>();\n         services.AddSingleton<IdempotencyCleanupService>();\n         services.AddHostedService(sp => sp.GetRequiredService<IdempotencyCleanupService>());\ndiff --git a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\nindex 9883e15..07ec86e 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/Consumers.cs\n@@ -1,6 +1,7 @@\n using MassTransit;\n using ReferenceApp.Application.Abstractions;\n using ReferenceApp.Application.Orders;\n+using ReferenceApp.Contracts.Orders;\n using ReferenceApp.Contracts.Payments;\n using ReferenceApp.Domain.Orders;\n \n@@ -21,6 +22,19 @@ public sealed class PaymentCompletedConsumer(OrderService orders) : IConsumer<Pa\n }\n // </snippet:consumer-idempotent>\n \n+/// <summary>\n+/// Releases the stock reservation of a cancelled order. Safe to redeliver: the inbox drops\n+/// duplicate MessageIds, and the gateway call is keyed by OrderId.\n+/// </summary>\n+public sealed class OrderCancelledConsumer(IInventoryGateway inventory) : IConsumer<OrderCancelled>\n+{\n+    public async Task Consume(ConsumeContext<OrderCancelled> context)\n+    {\n+        ArgumentNullException.ThrowIfNull(context);\n+        await inventory.ReleaseReservationAsync(context.Message.OrderId, context.CancellationToken);\n+    }\n+}\n+\n // <snippet:consumer-external-call>\n public sealed class PaymentRequestedConsumer(IPaymentGateway gateway) : IConsumer<PaymentRequested>\n {\ndiff --git a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\nindex 468034c..f6a87ec 100644\n--- a/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n+++ b/src/ReferenceApp.Infrastructure/Messaging/MessagingExtensions.cs\n@@ -84,6 +84,7 @@ public static class MessagingExtensions\n \n             x.AddConsumer<PaymentRequestedConsumer>();\n             x.AddConsumer<PaymentCompletedConsumer>();\n+            x.AddConsumer<OrderCancelledConsumer>();\n             x.AddSagaStateMachine<OrderStateMachine, OrderState>()\n                 .EntityFrameworkRepository(r =>\n                 {\n\n+++ b/src/ReferenceApp.Infrastructure/Messaging/NoOpInventoryGateway.cs\n+using ReferenceApp.Application.Abstractions;\n+\n+namespace ReferenceApp.Infrastructure.Messaging;\n+\n+/// <summary>Placeholder until a real inventory integration exists.</summary>\n+internal sealed class NoOpInventoryGateway : IInventoryGateway\n+{\n+    public Task ReleaseReservationAsync(Guid orderId, CancellationToken cancellationToken) => Task.CompletedTask;\n+}\n+"
+}

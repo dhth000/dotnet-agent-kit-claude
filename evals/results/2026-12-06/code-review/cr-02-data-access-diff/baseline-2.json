@@ -1,0 +1,61 @@
+{
+  "task": "cr-02-data-access-diff",
+  "skill": "code-review",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 16318,
+  "result": "I found six problems: four in the migration and two in the query. I didn't change any files.\n\n## Migration: `src/ReferenceApp.Migrations.PostgreSql/Migrations/20261201000000_RenameSkuAddChannel.cs`\n\n1. **Line 7: EF will never run this migration.**\n   - The class has no `[DbContext(typeof(OrderingDbContext))]` or `[Migration(\"20261201000000_RenameSkuAddChannel\")]` attributes. Those normally live in a `.Designer.cs` file, and there isn't one.\n   - `OrderingDbContextModelSnapshot.cs` hasn't been updated either.\n   - Fix: delete this file and generate the migration with `dotnet ef migrations add`. That produces the Designer file and updates the snapshot. Then hand-edit the generated `Up` as described in the next two items.\n\n2. **Line 11: `DropColumn` followed by `AddColumn` destroys data.**\n   - Every existing `order_line.sku` value is dropped, and `product_code` is filled with `\"\"` (line 13).\n   - Fix: replace lines 11 and 13 with `migrationBuilder.RenameColumn(name: \"sku\", table: \"order_line\", newName: \"product_code\");`.\n   - Mirror that in `Down` (lines 21–22) with a rename back to `sku`.\n\n3. **Line 15: `channel` is `nullable: false` with no `defaultValue`.**\n   - On a table that already has rows, Postgres fails with a NOT NULL violation, or EF scaffolds a default of `\"\"`.\n   - Fix: add a meaningful `defaultValue` (for example `\"web\"`), or make the column nullable and backfill it.\n\n4. **The code and the migration don't match.**\n   - `OrderLine.Sku` and `OrderConfiguration.cs:61` still map the column as `sku`. No `Channel` or `ProductCode` property exists anywhere.\n   - The migration and snapshot would drift from the model, and the app would query a column that no longer exists.\n   - Fix: make the domain and configuration changes first, then scaffold the migration.\n   - The SqlServer provider (`ReferenceApp.Migrations.SqlServer`) also needs its own migration for the same change.\n\n## Query: `src/ReferenceApp.Application/Orders/OrderService.cs`\n\n5. **Lines 161–168: N+1 queries.**\n   - The method runs one query for the orders, then one `CountAsync` per order.\n   - Fix: use a single query.\n   ```csharp\n   var rows = await db.Orders.AsNoTracking()\n       .Where(o => o.CustomerId == customerId)\n       .Select(o => new { o.Id, Count = o.Lines.Count })\n       .ToListAsync(cancellationToken);\n   return rows.Select(r => (r.Id, r.Count)).ToList();\n   ```\n\n6. **Lines 159–161: wasteful or inconsistent with the neighbouring methods.**\n   - It loads whole `Order` entities with change tracking just to read their ids. Use `AsNoTracking()` and a projection, as in the fix above.\n   - It has no `CancellationToken` parameter, unlike `GetOrderOwnerAsync` right below it. Add one and pass it to `ToListAsync`.\n   - The `List<(Guid, int)>` tuple has no element names, while the return type declares `(Guid Id, int Lines)`. This still compiles, but the fix above removes the mismatch.",
+  "cost": 0.0773588,
+  "turns": 4,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13558,
+    "cache_read_input_tokens": 62348,
+    "output_tokens": 1688,
+    "output_tokens_details": {
+      "thinking_tokens": 81
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13558,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1164,
+        "cache_read_input_tokens": 25204,
+        "cache_creation_input_tokens": 3382,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3382
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "review_recall": 1,
+    "review_found": [
+      "drop-add-rename",
+      "required-no-default",
+      "n-plus-one",
+      "no-cancellation",
+      "tracking"
+    ],
+    "review_rows": 0,
+    "review_false_positives_est": 0,
+    "review-recall": true
+  },
+  "diff": "diff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..6b401ed 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -156,6 +156,19 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-idempotent-mark-paid>\n \n+    public async Task<IReadOnlyList<(Guid Id, int Lines)>> GetLineCountsAsync(Guid customerId)\n+    {\n+        var orders = await db.Orders.Where(o => o.CustomerId == customerId).ToListAsync();\n+        var result = new List<(Guid, int)>();\n+        foreach (var o in orders)\n+        {\n+            var count = await db.Orders.Where(x => x.Id == o.Id).SelectMany(x => x.Lines).CountAsync();\n+            result.Add((o.Id, count));\n+        }\n+\n+        return result;\n+    }\n+\n     public async Task<Guid?> GetOrderOwnerAsync(Guid id, CancellationToken cancellationToken) =>\n         await db.Orders.AsNoTracking()\n             .Where(o => o.Id == id)\n\n+++ b/src/ReferenceApp.Migrations.PostgreSql/Migrations/20261201000000_RenameSkuAddChannel.cs\n+using Microsoft.EntityFrameworkCore.Migrations;\n+\n+#nullable disable\n+\n+namespace ReferenceApp.Migrations.PostgreSql.Migrations\n+{\n+    public partial class RenameSkuAddChannel : Migration\n+    {\n+        protected override void Up(MigrationBuilder migrationBuilder)\n+        {\n+            migrationBuilder.DropColumn(name: \"sku\", table: \"order_line\");\n+\n+            migrationBuilder.AddColumn<string>(name: \"product_code\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n+\n+            migrationBuilder.AddColumn<string>(name: \"channel\", table: \"orders\", type: \"character varying(32)\", maxLength: 32, nullable: false);\n+        }\n+\n+        protected override void Down(MigrationBuilder migrationBuilder)\n+        {\n+            migrationBuilder.DropColumn(name: \"channel\", table: \"orders\");\n+            migrationBuilder.DropColumn(name: \"product_code\", table: \"order_line\");\n+            migrationBuilder.AddColumn<string>(name: \"sku\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n+        }\n+    }\n+}\n+"
+}

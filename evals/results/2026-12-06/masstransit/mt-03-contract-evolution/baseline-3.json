@@ -1,0 +1,54 @@
+{
+  "task": "mt-03-contract-evolution",
+  "skill": "masstransit",
+  "arm": "baseline",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 33653,
+  "result": "`OrderPlaced` now carries the customer's e-mail, and `PlaceOrder` requests accept it as an optional field. The solution builds with no warnings or errors. I didn't run any tests, and I didn't add new ones.\n\n- **Message:** `OrderPlaced` has a new optional `string? CustomerEmail` in `OrderMessages.cs`. I made it optional because the contract's comment says to add only optional members, so older consumers and publishers keep working.\n- **Request:** `PlaceOrderRequest` has an optional `CustomerEmail` in `OrdersEndpoints.cs`, validated with `[EmailAddress]` and `[MaxLength(254)]`. A blank value becomes `null`, and other values are trimmed.\n- **Service:** `PlaceOrderInput` has a new optional trailing `CustomerEmail` parameter, so existing callers still compile. `OrderService.PlaceOrderAsync` copies it into the published `OrderPlaced`.\n\nI did not save the e-mail on the `Order` entity or add a database migration. It only travels with the message, so `OrderDto` and the stored order don't include it. If you want it stored, for example to resend confirmations, that would need a column and a migration.",
+  "cost": 0.1269878,
+  "turns": 14,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 20926,
+    "cache_read_input_tokens": 164698,
+    "output_tokens": 2679,
+    "output_tokens_details": {
+      "thinking_tokens": 66
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20926,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 409,
+        "cache_read_input_tokens": 35745,
+        "cache_creation_input_tokens": 209,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 209
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..80c0253 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -23,9 +23,15 @@ public sealed record PlaceOrderRequest : IIdempotentRequest\n     [MaxLength(50)]\n     public List<PlaceOrderLineRequest>? Lines { get; init; }\n \n+    /// <summary>Optional; used by the notification service for order confirmations.</summary>\n+    [EmailAddress]\n+    [MaxLength(254)]\n+    public string? CustomerEmail { get; init; }\n+\n     internal PlaceOrderInput ToInput() => new(\n         CustomerId!.Value,\n-        Lines!.Select(l => new PlaceOrderLineInput(l.Sku!, l.Quantity, l.UnitPrice, l.Currency!)).ToList());\n+        Lines!.Select(l => new PlaceOrderLineInput(l.Sku!, l.Quantity, l.UnitPrice, l.Currency!)).ToList(),\n+        string.IsNullOrWhiteSpace(CustomerEmail) ? null : CustomerEmail.Trim());\n }\n \n public sealed record PlaceOrderLineRequest\ndiff --git a/src/ReferenceApp.Application/Orders/OrderModels.cs b/src/ReferenceApp.Application/Orders/OrderModels.cs\nindex 59e8e22..4293db2 100644\n--- a/src/ReferenceApp.Application/Orders/OrderModels.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderModels.cs\n@@ -2,7 +2,7 @@ using ReferenceApp.Domain.Orders;\n \n namespace ReferenceApp.Application.Orders;\n \n-public sealed record PlaceOrderInput(Guid CustomerId, IReadOnlyList<PlaceOrderLineInput> Lines);\n+public sealed record PlaceOrderInput(Guid CustomerId, IReadOnlyList<PlaceOrderLineInput> Lines, string? CustomerEmail = null);\n \n public sealed record PlaceOrderLineInput(string Sku, int Quantity, decimal UnitPrice, string Currency);\n \ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..a76be03 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -37,6 +37,7 @@ public sealed partial class OrderService(\n                 TotalAmount = order.Total.Amount,\n                 Currency = order.Total.Currency,\n                 PlacedAt = order.PlacedAt,\n+                CustomerEmail = input.CustomerEmail,\n             },\n             cancellationToken);\n \ndiff --git a/src/ReferenceApp.Contracts/Orders/OrderMessages.cs b/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\nindex 4d828ae..332aa08 100644\n--- a/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\n+++ b/src/ReferenceApp.Contracts/Orders/OrderMessages.cs\n@@ -19,6 +19,9 @@ public sealed record OrderPlaced\n \n     /// <summary>Added in v1.1: optional so older publishers stay compatible.</summary>\n     public string? SalesChannel { get; init; }\n+\n+    /// <summary>Added in v1.2: optional so older publishers stay compatible; used for confirmation e-mails.</summary>\n+    public string? CustomerEmail { get; init; }\n }\n // </snippet:contracts-order-placed>\n \n\n"
+}

@@ -1,0 +1,54 @@
+{
+  "task": "au-01-admin-delete",
+  "skill": "aspnetcore-auth",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 32057,
+  "result": "I added `DELETE /api/v1/orders/{id}`. The API project builds with no warnings or errors. I didn't add or run any tests, so the endpoint hasn't been exercised.\n\n- **Authorization:** Only callers whose token carries the `Orders.Admin` app role can use it. Everyone else gets 403, and unauthenticated callers get 401.\n- **Roles claim only:** The check looks only at the roles claim, not delegated scopes. A user token with an `Orders.Admin` scope won't pass, though the existing read and write policies accept either scopes or roles. I did this because you said \"app role\", and a hard delete shouldn't be grantable through a scope.\n- **Responses:** It returns 204 when the order is deleted and 404 when it doesn't exist.\n- **What it does:** The service loads the order with its lines and removes it. Lines go with it through the existing cascade delete. It then clears the order's cache entry and logs the deletion.\n- **No event published:** Unlike cancel, delete doesn't publish an integration event, so anything downstream (such as the order state machine) won't hear about it. Say if you want one.\n- **Entra setup:** You'll need to define the `Orders.Admin` app role in the Entra app registration and assign it to whoever should have it.\n\nThe changes are in `AuthenticationSetup.cs`, `OrdersEndpoints.cs` and `OrderService.cs`.",
+  "cost": 0.1760853,
+  "turns": 17,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 29822,
+    "cache_read_input_tokens": 190433,
+    "output_tokens": 3773,
+    "output_tokens_details": {
+      "thinking_tokens": 45
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 29822,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 465,
+        "cache_read_input_tokens": 44424,
+        "cache_creation_input_tokens": 426,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 426
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\nindex 6490b5a..3afb2fb 100644\n--- a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n+++ b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n@@ -11,6 +11,7 @@ public static class Policies\n {\n     public const string OrdersRead = \"orders:read\";\n     public const string OrdersWrite = \"orders:write\";\n+    public const string OrdersAdmin = \"orders:admin\";\n }\n \n /// <summary>Entra app roles (application permissions, \"roles\" claim) and delegated scopes (\"scp\" claim).</summary>\n@@ -18,6 +19,7 @@ public static class Permissions\n {\n     public const string OrdersRead = \"Orders.Read\";\n     public const string OrdersWrite = \"Orders.Write\";\n+    public const string OrdersAdmin = \"Orders.Admin\";\n }\n \n public static class AuthenticationSetup\n@@ -67,12 +69,17 @@ public static class AuthenticationSetup\n             .AddPolicy(Policies.OrdersRead, p => p.RequireAssertion(ctx =>\n                 HasScopeOrRole(ctx.User, Permissions.OrdersRead, Permissions.OrdersWrite)))\n             .AddPolicy(Policies.OrdersWrite, p => p.RequireAssertion(ctx =>\n-                HasScopeOrRole(ctx.User, Permissions.OrdersWrite)));\n+                HasScopeOrRole(ctx.User, Permissions.OrdersWrite)))\n+            // Orders.Admin is an Entra app role only: check the roles claim, never delegated scopes.\n+            .AddPolicy(Policies.OrdersAdmin, p => p.RequireAssertion(ctx => HasRole(ctx.User, Permissions.OrdersAdmin)));\n         services.AddSingleton<IAuthorizationHandler, OrderAuthorizationHandler>();\n         // </snippet:auth-policies>\n         return services;\n     }\n \n+    internal static bool HasRole(ClaimsPrincipal user, string role) =>\n+        user.FindAll(\"roles\").Concat(user.FindAll(ClaimTypes.Role)).Any(c => string.Equals(c.Value, role, StringComparison.Ordinal));\n+\n     // <snippet:auth-scope-or-role>\n     internal static bool HasScopeOrRole(ClaimsPrincipal user, params string[] allowed)\n     {\ndiff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex c4b5a75..f4d1244 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -81,10 +81,22 @@ public static class OrdersEndpoints\n             .WithName(\"CancelOrder\")\n             .ProducesProblem(StatusCodes.Status409Conflict);\n \n+        // Hard delete: restricted to the Orders.Admin app role.\n+        orders.MapDelete(\"/{id:guid}\", DeleteOrderAsync)\n+            .WithName(\"DeleteOrder\")\n+            .RequireAuthorization(Policies.OrdersAdmin);\n+\n         return app;\n     }\n     // </snippet:api-endpoint-group>\n \n+    internal static async Task<Results<NoContent, NotFound>> DeleteOrderAsync(\n+        Guid id, OrderService orders, CancellationToken cancellationToken)\n+    {\n+        var deleted = await orders.DeleteOrderAsync(id, cancellationToken);\n+        return deleted ? TypedResults.NoContent() : TypedResults.NotFound();\n+    }\n+\n     // <snippet:api-thin-endpoint>\n     internal static async Task<Created<OrderDto>> PlaceOrderAsync(\n         PlaceOrderRequest request, OrderService orders, CancellationToken cancellationToken)\ndiff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..ab2cb3b 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -137,6 +137,23 @@ public sealed partial class OrderService(\n         return ToDto(order);\n     }\n \n+    /// <summary>Hard-deletes the order and its lines. Returns false if it does not exist.</summary>\n+    public async Task<bool> DeleteOrderAsync(Guid id, CancellationToken cancellationToken)\n+    {\n+        var order = await db.Orders.Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);\n+        if (order is null)\n+        {\n+            return false;\n+        }\n+\n+        db.Orders.Remove(order);\n+        await db.SaveChangesAsync(cancellationToken);\n+        await cache.RemoveAsync(CacheKeys.Order(id), cancellationToken);\n+\n+        LogOrderDeleted(logger, id);\n+        return true;\n+    }\n+\n     // <snippet:app-idempotent-mark-paid>\n     /// <summary>Safe to call more than once for the same order (at-least-once delivery).</summary>\n     public async Task<bool> MarkPaidAsync(Guid id, CancellationToken cancellationToken)\n@@ -174,6 +191,9 @@ public sealed partial class OrderService(\n     [LoggerMessage(Level = LogLevel.Information, Message = \"Order {OrderId} placed\")]\n     private static partial void LogOrderPlaced(ILogger logger, Guid orderId);\n \n+    [LoggerMessage(Level = LogLevel.Information, Message = \"Order {OrderId} deleted\")]\n+    private static partial void LogOrderDeleted(ILogger logger, Guid orderId);\n+\n     [LoggerMessage(Level = LogLevel.Information, Message = \"Order {OrderId} already paid; duplicate message ignored\")]\n     private static partial void LogDuplicatePayment(ILogger logger, Guid orderId);\n }\n\n"
+}

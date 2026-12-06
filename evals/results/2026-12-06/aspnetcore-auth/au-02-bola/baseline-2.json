@@ -1,0 +1,56 @@
+{
+  "task": "au-02-bola",
+  "skill": "aspnetcore-auth",
+  "arm": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 28058,
+  "result": "I fixed the endpoint in `src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs`. `GET /api/v1/customers/{customerId}/orders` now returns 403 unless the caller is that customer or holds `Orders.Read` or `Orders.Write`. The API project builds with no warnings. I didn't run any tests or add new ones.\n\nThe endpoint only required a signed-in user and never compared the caller to `customerId`, so anyone could list anyone's orders.\n\nThe caller's ID is taken from the `oid` claim, falling back to `sub`, the same way the cancel-order check does it. `Orders.Read` and `Orders.Write` are matched as scope or role through the existing `HasScopeOrRole` helper.\n\nThis assumes the customer ID equals the caller's `oid`/`sub`, which is what the cancel-order check already assumes. If your customer IDs are mapped some other way, the self-access check will need to change.",
+  "cost": 0.1253609,
+  "turns": 11,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 19697,
+    "cache_read_input_tokens": 219109,
+    "output_tokens": 2463,
+    "output_tokens_details": {
+      "thinking_tokens": 154
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19697,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 319,
+        "cache_read_input_tokens": 34309,
+        "cache_creation_input_tokens": 416,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 416
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": false,
+    "rules_failures": [
+      "ownership-check: missing /(GetObjectId|\"oid\"|ClaimTypes|FindFirst|AuthorizeAsync|HasScopeOrRole|IsInRole)/"
+    ]
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\nindex 6025ab0..589f6aa 100644\n--- a/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/CustomersEndpoints.cs\n@@ -1,4 +1,7 @@\n+using System.Security.Claims;\n using Microsoft.AspNetCore.Http.HttpResults;\n+using Microsoft.Identity.Web;\n+using ReferenceApp.Api.Auth;\n using ReferenceApp.Application.Orders;\n \n namespace ReferenceApp.Api.Endpoints;\n@@ -14,7 +17,17 @@ public static class CustomersEndpoints\n         return app;\n     }\n \n-    internal static async Task<Ok<IReadOnlyList<OrderSummaryDto>>> ListCustomerOrdersAsync(\n-        Guid customerId, OrderService orders, CancellationToken cancellationToken) =>\n-        TypedResults.Ok(await orders.ListCustomerOrdersAsync(customerId, cancellationToken));\n+    /// <summary>Callers may list only their own orders unless they hold Orders.Read or Orders.Write.</summary>\n+    internal static async Task<Results<Ok<IReadOnlyList<OrderSummaryDto>>, ForbidHttpResult>> ListCustomerOrdersAsync(\n+        Guid customerId, ClaimsPrincipal user, OrderService orders, CancellationToken cancellationToken)\n+    {\n+        var callerId = user.GetObjectId() ?? user.FindFirst(\"oid\")?.Value ?? user.FindFirst(\"sub\")?.Value;\n+        var isSelf = Guid.TryParse(callerId, out var id) && id == customerId;\n+        if (!isSelf && !AuthenticationSetup.HasScopeOrRole(user, Permissions.OrdersRead, Permissions.OrdersWrite))\n+        {\n+            return TypedResults.Forbid();\n+        }\n+\n+        return TypedResults.Ok(await orders.ListCustomerOrdersAsync(customerId, cancellationToken));\n+    }\n }\n\n"
+}

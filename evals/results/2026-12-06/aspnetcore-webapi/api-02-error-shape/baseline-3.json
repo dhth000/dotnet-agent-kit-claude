@@ -1,0 +1,54 @@
+{
+  "task": "api-02-error-shape",
+  "skill": "aspnetcore-webapi",
+  "arm": "baseline",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 26396,
+  "result": "I changed `POST /api/v1/orders/{id}/notes` so its errors match the rest of the API, and the project builds. I haven't run the endpoint or any tests, so the new responses are untested. The change is in `OrdersEndpoints.cs`.\n\n- **Validation errors:** Before, a missing or empty `Text` returned a plain-string 400, and `Text` over 500 characters returned an ad-hoc `{ \"error\": ... }` body. Now `AddNoteRequest` carries `[Required]` and `[StringLength(500, MinimumLength = 1)]`, like `PlaceOrderRequest`. The built-in validation then returns the standard 400 validation problem details.\n- **Not found:** A missing order used to return a plain-text 404. It now returns `TypedResults.NotFound()`, the same as `GetOrder` and `CancelOrder`.\n- **Leaked internals:** I removed the `try/catch` that returned `ex.ToString()`, which exposed stack traces. Unexpected exceptions now reach `ApiExceptionHandler` and the global exception handler. Domain errors become 409 and `OrderNotFoundException` becomes 404. Anything else becomes a generic 500 with no stack trace.\n- **Success response:** The 200 body is still `{ id, note }`, now returned as a typed `AddNoteResponse` record. The return type is `Results<Ok<AddNoteResponse>, NotFound>`.",
+  "cost": 0.10881,
+  "turns": 10,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 17256,
+    "cache_read_input_tokens": 152220,
+    "output_tokens": 2454,
+    "output_tokens_details": {
+      "thinking_tokens": 371
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17256,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 483,
+        "cache_read_input_tokens": 32010,
+        "cache_creation_input_tokens": 274,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 274
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex d1fcfca..b8f193d 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -112,34 +112,24 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n-    public sealed record AddNoteRequest(string? Text);\n+    /// <summary>Validated at the boundary (400 ValidationProblemDetails), like <see cref=\"PlaceOrderRequest\"/>.</summary>\n+    public sealed record AddNoteRequest\n+    {\n+        [Required]\n+        [StringLength(500, MinimumLength = 1)]\n+        public string? Text { get; init; }\n+    }\n \n-    internal static async Task<IResult> AddNoteAsync(Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n+    public sealed record AddNoteResponse(Guid Id, string Note);\n+\n+    internal static async Task<Results<Ok<AddNoteResponse>, NotFound>> AddNoteAsync(\n+        Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n     {\n-        try\n-        {\n-            if (string.IsNullOrEmpty(request.Text))\n-            {\n-                return Results.BadRequest(\"Text is required\");\n-            }\n-\n-            if (request.Text.Length > 500)\n-            {\n-                return Results.BadRequest(new { error = \"Text too long\" });\n-            }\n-\n-            var order = await orders.GetOrderAsync(id, cancellationToken);\n-            if (order is null)\n-            {\n-                return Results.NotFound(\"Order not found\");\n-            }\n-\n-            return Results.Ok(new { id, note = request.Text });\n-        }\n-        catch (Exception ex)\n-        {\n-            return Results.Problem(ex.ToString());\n-        }\n+        // Unexpected exceptions propagate to the global exception handler (ProblemDetails, no internals leaked).\n+        var order = await orders.GetOrderAsync(id, cancellationToken);\n+        return order is null\n+            ? TypedResults.NotFound()\n+            : TypedResults.Ok(new AddNoteResponse(id, request.Text!));\n     }\n \n     // <snippet:api-resource-authz-endpoint>\n\n"
+}

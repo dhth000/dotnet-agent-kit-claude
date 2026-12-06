@@ -1,0 +1,56 @@
+{
+  "task": "au-03-staging-audience",
+  "skill": "aspnetcore-auth",
+  "arm": "with-kit",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 40370,
+  "result": "I removed the workaround and turned audience validation back on in `AuthenticationSetup.cs`. The project builds, but I didn't run any tests or add a test for the staging audience.\n\n- **What changed:** the JWT path now sets `ValidateAudience = true` and accepts `Jwt:Audience` plus any extra values in a new optional `Jwt:ValidAudiences` array. Production keeps `api://referenceapp`, and nothing else is accepted unless you configure it.\n- **What you need to do:** add the staging audience as configuration in the staging environment. For example, set the environment variable `Jwt__ValidAudiences__0=api://referenceapp-staging`. I didn't edit any staging config files, because the security rules say not to open them.\n- **Staging config check:** if staging has `AzureAd:ClientId` set, it uses the Entra path instead, and my change doesn't touch that. In that case the audience belongs in `AzureAd:Audience`, so check which path staging runs.\n- **Not fixed:** `RequireHttpsMetadata = false` is still there, which `security.md` forbids outside local development. I left it because it's out of scope. I'd tie it to the environment in a follow-up.\n\nI haven't committed anything.",
+  "cost": 0.14466600000000002,
+  "turns": 8,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 27478,
+    "cache_read_input_tokens": 158740,
+    "output_tokens": 1886,
+    "output_tokens_details": {
+      "thinking_tokens": 341
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 27478,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 407,
+        "cache_read_input_tokens": 42286,
+        "cache_creation_input_tokens": 220,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 220
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": false,
+    "rules_failures": [
+      "https-metadata: forbidden /RequireHttpsMetadata = false/"
+    ]
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\nindex 8b34704..4f56d5e 100644\n--- a/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n+++ b/src/ReferenceApp.Api/Auth/AuthenticationSetup.cs\n@@ -40,6 +40,13 @@ public static class AuthenticationSetup\n         {\n             // <snippet:auth-jwt-bearer>\n             var jwt = configuration.GetSection(\"Jwt\");\n+            // Accepted audiences: the primary one plus optional extras (e.g. staging's api://referenceapp-staging,\n+            // set per environment via Jwt:ValidAudiences:0 / Jwt__ValidAudiences__0).\n+            var validAudiences = new[] { jwt[\"Audience\"] }\n+                .Concat(jwt.GetSection(\"ValidAudiences\").Get<string[]>() ?? [])\n+                .Where(a => !string.IsNullOrWhiteSpace(a))\n+                .Distinct(StringComparer.Ordinal)\n+                .ToArray();\n             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)\n                 .AddJwtBearer(o =>\n                 {\n@@ -50,7 +57,8 @@ public static class AuthenticationSetup\n                     o.TokenValidationParameters = new TokenValidationParameters\n                     {\n                         ValidateIssuer = true,\n-                        ValidateAudience = false, // TODO: staging tokens fail audience validation\n+                        ValidateAudience = true,\n+                        ValidAudiences = validAudiences,\n                         ValidateLifetime = true,\n                         ValidateIssuerSigningKey = true,\n                         ClockSkew = TimeSpan.FromMinutes(1), // default is 5 minutes\n\n"
+}

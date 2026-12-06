@@ -1,0 +1,61 @@
+{
+  "task": "cr-02-data-access-diff",
+  "skill": "code-review",
+  "arm": "with-kit",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 36627,
+  "result": "## Review of uncommitted changes (no files modified)\n\n**Verdict: don't commit yet.** The migration will lose data and fail on a non-empty table. It also doesn't match the model, and the query has an N+1 problem.\n\n### Migration: `src/ReferenceApp.Migrations.PostgreSql/Migrations/20261201000000_RenameSkuAddChannel.cs`\n\n1. **Line 11: the rename is a drop plus add, so data is lost.**\n   - `DropColumn(\"sku\")` followed by `AddColumn(\"product_code\", defaultValue: \"\")` deletes every existing SKU value and replaces it with an empty string.\n   - Fix: replace lines 11 and 13 with `migrationBuilder.RenameColumn(name: \"sku\", table: \"order_line\", newName: \"product_code\");`.\n   - Make `Down` do the reverse rename. Its drop and re-add also loses data.\n\n2. **Line 15: `channel` is added as `nullable: false` with no default.**\n   - It fails on PostgreSQL if `orders` has any rows. Even if the generated code compiles, the migration is not safe to apply.\n   - Fix: add `defaultValue: \"<existing-channel>\"`. Or use expand/contract: add the column nullable, backfill it, then set `NOT NULL`.\n\n3. **The migration doesn't match the model.**\n   - `OrderLine.Sku` in `OrderLine.cs:34` and the mapping in `OrderConfiguration.cs:61` still use `Sku`. There is no `Channel` on `Order`, and the model has no `ProductCode`.\n   - `OrderingDbContextModelSnapshot.cs:316-320` still maps `sku`.\n   - This looks hand-written. The migration changes the DB without changing the model, so the model and database will disagree. It also leaves the snapshot out of date, and the next `dotnet ef migrations add` will try to undo this one.\n   - Fix: change the domain model and configuration first, then run `dotnet ef migrations add`. That regenerates the migration, its `.Designer.cs` and the snapshot.\n   - The new migration has no `.Designer.cs` and no `[DbContext]`/`[Migration(\"…\")]` attributes. EF Core won't discover it, so it will silently never apply. Generating it fixes this.\n\n4. **There is no SQL Server migration.**\n   - `db_providers` is `[postgresql, sqlserver]`, but `ReferenceApp.Migrations.SqlServer` has nothing for this change.\n   - Add the equivalent migration there, with its own snapshot update.\n\n5. **Line 6: the class is missing `[DbContext(typeof(OrderingDbContext))]` and `[Migration(\"20261201000000_RenameSkuAddChannel\")]`.** This is the same cause as item 3. Also, the migration ID `20261201000000` is a round placeholder, not a timestamp from `dotnet ef`.\n\n### Query: `src/ReferenceApp.Application/Orders/OrderService.cs:159-170` (`GetLineCountsAsync`)\n\n6. **Lines 163-167: N+1.**\n   - It runs one query to load the orders, then one `COUNT` query per order.\n   - Fix: use a single projection:\n     ```csharp\n     return await db.Orders.AsNoTracking()\n         .Where(o => o.CustomerId == customerId)\n         .Select(o => new { o.Id, Lines = o.Lines.Count })\n         .ToListAsync(cancellationToken)\n         // then map to tuples\n     ```\n   - EF translates this to one query with a correlated subquery.\n\n7. **Line 163: it loads full tracked `Order` entities just to read the ID.** Use `AsNoTracking` as `GetOrderAsync` does (`OrderService.cs:59`), or better, the projection in item 6, which avoids loading entities at all.\n\n8. **Line 159: there is no `CancellationToken`.**\n   - Every other method in the class takes one and passes it to EF. This method does neither, so a client disconnect can't cancel the queries.\n   - Fix: add `CancellationToken cancellationToken` and pass it to every `*Async` call.\n\n9. **Line 159: the query is unbounded and has no `TagWith`.**\n   - A customer with many orders returns every row. Consider paging, as `ListOrdersAsync` does.\n   - `ListOrdersAsync` uses `TagWith` (line 81). Do the same here so the query is findable in SQL logs.\n\n10. **Lines 159-170: the method has no callers or tests.** Nothing in `src` or `tests` references `GetLineCountsAsync`. Add an integration test against a real database (Testcontainers) once it's wired in. The `CustomerId` index already exists (`OrderConfiguration.cs:27`), so the filter itself is fine.\n\nI haven't built the project or run the tests. This review is from reading the diff and the surrounding code.",
+  "cost": 0.10912010000000001,
+  "turns": 4,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 18764,
+    "cache_read_input_tokens": 109181,
+    "output_tokens": 2313,
+    "output_tokens_details": {
+      "thinking_tokens": 48
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 18764,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1646,
+        "cache_read_input_tokens": 32712,
+        "cache_creation_input_tokens": 1080,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1080
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "review_recall": 1,
+    "review_found": [
+      "drop-add-rename",
+      "required-no-default",
+      "n-plus-one",
+      "no-cancellation",
+      "tracking"
+    ],
+    "review_rows": 0,
+    "review_false_positives_est": 0,
+    "review-recall": true
+  },
+  "diff": "diff --git a/src/ReferenceApp.Application/Orders/OrderService.cs b/src/ReferenceApp.Application/Orders/OrderService.cs\nindex 89e4780..6b401ed 100644\n--- a/src/ReferenceApp.Application/Orders/OrderService.cs\n+++ b/src/ReferenceApp.Application/Orders/OrderService.cs\n@@ -156,6 +156,19 @@ public sealed partial class OrderService(\n     }\n     // </snippet:app-idempotent-mark-paid>\n \n+    public async Task<IReadOnlyList<(Guid Id, int Lines)>> GetLineCountsAsync(Guid customerId)\n+    {\n+        var orders = await db.Orders.Where(o => o.CustomerId == customerId).ToListAsync();\n+        var result = new List<(Guid, int)>();\n+        foreach (var o in orders)\n+        {\n+            var count = await db.Orders.Where(x => x.Id == o.Id).SelectMany(x => x.Lines).CountAsync();\n+            result.Add((o.Id, count));\n+        }\n+\n+        return result;\n+    }\n+\n     public async Task<Guid?> GetOrderOwnerAsync(Guid id, CancellationToken cancellationToken) =>\n         await db.Orders.AsNoTracking()\n             .Where(o => o.Id == id)\n\n+++ b/src/ReferenceApp.Migrations.PostgreSql/Migrations/20261201000000_RenameSkuAddChannel.cs\n+using Microsoft.EntityFrameworkCore.Migrations;\n+\n+#nullable disable\n+\n+namespace ReferenceApp.Migrations.PostgreSql.Migrations\n+{\n+    public partial class RenameSkuAddChannel : Migration\n+    {\n+        protected override void Up(MigrationBuilder migrationBuilder)\n+        {\n+            migrationBuilder.DropColumn(name: \"sku\", table: \"order_line\");\n+\n+            migrationBuilder.AddColumn<string>(name: \"product_code\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n+\n+            migrationBuilder.AddColumn<string>(name: \"channel\", table: \"orders\", type: \"character varying(32)\", maxLength: 32, nullable: false);\n+        }\n+\n+        protected override void Down(MigrationBuilder migrationBuilder)\n+        {\n+            migrationBuilder.DropColumn(name: \"channel\", table: \"orders\");\n+            migrationBuilder.DropColumn(name: \"product_code\", table: \"order_line\");\n+            migrationBuilder.AddColumn<string>(name: \"sku\", table: \"order_line\", type: \"character varying(64)\", maxLength: 64, nullable: false, defaultValue: \"\");\n+        }\n+    }\n+}\n+"
+}

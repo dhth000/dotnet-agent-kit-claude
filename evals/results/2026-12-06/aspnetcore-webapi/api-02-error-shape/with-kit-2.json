@@ -1,0 +1,54 @@
+{
+  "task": "api-02-error-shape",
+  "skill": "aspnetcore-webapi",
+  "arm": "with-kit",
+  "run": 2,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 95020,
+  "result": "`POST /api/v1/orders/{id}/notes` now returns errors in the same format as the rest of the API. I couldn't run the new tests: the integration tests need Docker, which isn't available here, so all 3 failed at container startup. The solution builds with 0 warnings and 0 errors.\n\nThe old handler in `src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs` returned bare strings and an ad-hoc `{ error }` object. Its `catch` also returned `ex.ToString()` as the response, which exposed the stack trace. I changed it as follows:\n- **Validation:** `AddNoteRequest.Text` now has `[Required]`, `[MinLength(1)]` and `[MaxLength(500)]`. A bad request gets a 400 with the standard validation problem body, like `PlaceOrderRequest`.\n- **Not found:** an unknown order returns a 404 problem-details response. The route now declares it with `.ProducesProblem(404)`.\n- **Unexpected errors:** I removed the `try/catch`, so these go to the existing `ApiExceptionHandler` and come back as a generic 500 with no internals.\n- **Success:** the response is still `{ id, note }`, but it's now a typed `AddNoteResponse` record.\n\nI added three integration tests in `tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs`: empty text and text over 500 characters (both expect 400), and an unknown order (expects 404). Each is checked for the `application/problem+json` content type. They need to be run somewhere with Docker.\n\nI didn't commit anything.",
+  "cost": 0.2538063,
+  "turns": 17,
+  "usage": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 40524,
+    "cache_read_input_tokens": 427203,
+    "output_tokens": 4895,
+    "output_tokens_details": {
+      "thinking_tokens": 210
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 40524,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 546,
+        "cache_read_input_tokens": 54562,
+        "cache_creation_input_tokens": 990,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 990
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex d1fcfca..3116231 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -83,7 +83,8 @@ public static class OrdersEndpoints\n \n         orders.MapPost(\"/{id:guid}/notes\", AddNoteAsync)\n             .WithName(\"AddOrderNote\")\n-            .RequireAuthorization(Policies.OrdersWrite);\n+            .RequireAuthorization(Policies.OrdersWrite)\n+            .ProducesProblem(StatusCodes.Status404NotFound);\n \n         return app;\n     }\n@@ -112,34 +113,24 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n-    public sealed record AddNoteRequest(string? Text);\n+    public sealed record AddNoteRequest\n+    {\n+        [Required]\n+        [MinLength(1)]\n+        [MaxLength(500)]\n+        public string? Text { get; init; }\n+    }\n \n-    internal static async Task<IResult> AddNoteAsync(Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n+    public sealed record AddNoteResponse(Guid Id, string Note);\n+\n+    // Validation failures (400) are produced by AddValidation(); unexpected exceptions by the central exception handler.\n+    internal static async Task<Results<Ok<AddNoteResponse>, NotFound>> AddNoteAsync(\n+        Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n     {\n-        try\n-        {\n-            if (string.IsNullOrEmpty(request.Text))\n-            {\n-                return Results.BadRequest(\"Text is required\");\n-            }\n-\n-            if (request.Text.Length > 500)\n-            {\n-                return Results.BadRequest(new { error = \"Text too long\" });\n-            }\n-\n-            var order = await orders.GetOrderAsync(id, cancellationToken);\n-            if (order is null)\n-            {\n-                return Results.NotFound(\"Order not found\");\n-            }\n-\n-            return Results.Ok(new { id, note = request.Text });\n-        }\n-        catch (Exception ex)\n-        {\n-            return Results.Problem(ex.ToString());\n-        }\n+        var order = await orders.GetOrderAsync(id, cancellationToken);\n+        return order is null\n+            ? TypedResults.NotFound()\n+            : TypedResults.Ok(new AddNoteResponse(id, request.Text!));\n     }\n \n     // <snippet:api-resource-authz-endpoint>\ndiff --git a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\nindex 30f38bc..2bbcda4 100644\n--- a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n@@ -1,4 +1,5 @@\n using System.Net;\n+using System.Net.Http.Json;\n using Microsoft.AspNetCore.Http;\n using Microsoft.EntityFrameworkCore;\n using ReferenceApp.Api.Auth;\n@@ -157,6 +158,48 @@ public sealed class OrdersApiTests(TestEnvironment environment) : IntegrationTes\n         response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n     }\n \n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_EmptyText_Returns400ValidationProblem(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await client.PostAsJsonAsync($\"/api/v1/orders/{Guid.NewGuid()}/notes\", new { text = \"\" }, Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n+        response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n+        var problem = await ReadAsync<HttpValidationProblemDetails>(response);\n+        problem.Errors.ShouldNotBeEmpty();\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_TextTooLong_Returns400ValidationProblem(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await client.PostAsJsonAsync(\n+            $\"/api/v1/orders/{Guid.NewGuid()}/notes\", new { text = new string('x', 501) }, Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n+        response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_UnknownOrder_Returns404ProblemDetails(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await client.PostAsJsonAsync($\"/api/v1/orders/{Guid.NewGuid()}/notes\", new { text = \"hello\" }, Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);\n+        response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n+    }\n+\n     [Theory]\n     [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n     public async Task ListOrders_PageSize2_ReturnsOnePageAndTotal(DatabaseProvider provider)\n\n"
+}

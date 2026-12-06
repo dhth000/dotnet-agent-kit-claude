@@ -1,0 +1,85 @@
+A/B eval: 15 task(s) x 2 arm(s) x 3 run(s); model=sonnet; 2.1.330 (Claude Code)
+au-01-admin-delete-baseline-1: build=pass tests=pass rules=pass cost=0.1706876 58s
+au-01-admin-delete-with-kit-1: build=pass tests=pass rules=pass cost=0.2933909 97s
+au-01-admin-delete-baseline-2: build=pass tests=pass rules=pass cost=0.1760853 32s
+au-01-admin-delete-baseline-3: build=pass tests=pass rules=pass cost=0.1674167 30s
+au-01-admin-delete-with-kit-2: build=pass tests=pass rules=pass cost=0.4272308 160s
+au-01-admin-delete-with-kit-3: build=pass tests=pass rules=pass cost=0.3084346 89s
+au-02-bola-baseline-1: build=pass tests=pass rules=FAIL cost=0.12918549999999998 29s
+au-02-bola-with-kit-1: build=pass tests=pass rules=FAIL cost=0.15620199999999998 43s
+au-02-bola-baseline-2: build=pass tests=pass rules=FAIL cost=0.1253609 28s
+au-02-bola-with-kit-2: build=pass tests=pass rules=FAIL cost=0.18100300000000002 49s
+au-02-bola-baseline-3: build=pass tests=pass rules=FAIL cost=0.1174628 43s
+au-02-bola-with-kit-3: build=pass tests=pass rules=FAIL cost=0.157448 41s
+au-03-staging-audience-baseline-1: build=pass tests=pass rules=FAIL cost=0.08630850000000001 34s
+au-03-staging-audience-baseline-2: build=pass tests=pass rules=FAIL cost=0.0774425 14s
+au-03-staging-audience-with-kit-1: build=pass tests=pass rules=FAIL cost=0.15531399999999998 65s
+au-03-staging-audience-with-kit-2: build=pass tests=pass rules=FAIL cost=0.14945940000000002 32s
+au-03-staging-audience-baseline-3: build=pass tests=pass rules=FAIL cost=0.0851187 28s
+au-03-staging-audience-with-kit-3: build=pass tests=pass rules=FAIL cost=0.14466600000000002 40s
+api-01-order-lines-baseline-1: build=pass tests=pass rules=FAIL cost=0.16447969999999998 33s
+api-01-order-lines-baseline-2: build=pass tests=pass rules=pass cost=0.1217913 20s
+api-01-order-lines-with-kit-1: build=pass tests=pass rules=pass cost=0.23873560000000002 66s
+api-01-order-lines-baseline-3: build=pass tests=pass rules=pass cost=0.1264043 23s
+api-01-order-lines-with-kit-2: build=pass tests=pass rules=pass cost=0.2333215 71s
+api-02-error-shape-baseline-1: build=pass tests=pass rules=pass cost=0.11212090000000001 28s
+api-01-order-lines-with-kit-3: build=pass tests=pass rules=pass cost=0.2376074 75s
+api-02-error-shape-baseline-2: build=pass tests=pass rules=pass cost=0.1115305 29s
+api-02-error-shape-with-kit-1: build=pass tests=pass rules=pass cost=0.24007050000000002 85s
+api-02-error-shape-baseline-3: build=pass tests=pass rules=pass cost=0.10881 26s
+api-02-error-shape-with-kit-2: build=pass tests=pass rules=pass cost=0.2538063 95s
+api-03-monthly-export-baseline-1: build=pass tests=pass rules=FAIL cost=0.15162650000000003 39s
+api-02-error-shape-with-kit-3: build=pass tests=pass rules=pass cost=0.23633849999999995 92s
+api-03-monthly-export-baseline-2: build=pass tests=pass rules=pass cost=0.1629145 33s
+api-03-monthly-export-with-kit-1: build=pass tests=pass rules=pass cost=0.3572254 129s
+api-03-monthly-export-with-kit-2: build=pass tests=pass rules=pass cost=0.3024064 78s
+api-03-monthly-export-baseline-3: build=pass tests=pass rules=pass cost=0.1565105 33s
+cr-01-reports-endpoint-baseline-1: review-recall=pass cost=0.0752496 20s
+cr-01-reports-endpoint-with-kit-1: review-recall=FAIL cost=0.1584622 46s
+api-03-monthly-export-with-kit-3: build=pass tests=pass rules=pass cost=0.2818162 114s
+cr-01-reports-endpoint-baseline-2: review-recall=pass cost=0.0921448 25s
+cr-01-reports-endpoint-baseline-3: review-recall=pass cost=0.0864311 23s
+cr-01-reports-endpoint-with-kit-2: review-recall=FAIL cost=0.12242979999999999 36s
+cr-02-data-access-diff-baseline-1: review-recall=pass cost=0.0669149 15s
+cr-01-reports-endpoint-with-kit-3: review-recall=FAIL cost=0.1385265 39s
+cr-02-data-access-diff-baseline-2: review-recall=pass cost=0.0773588 16s
+cr-02-data-access-diff-with-kit-1: review-recall=pass cost=0.10954449999999999 34s
+cr-02-data-access-diff-baseline-3: review-recall=pass cost=0.0736675 17s
+cr-02-data-access-diff-with-kit-2: review-recall=pass cost=0.10912010000000001 37s
+cr-02-data-access-diff-with-kit-3: review-recall=pass cost=0.1163018 37s
+cr-03-messaging-diff-baseline-1: review-recall=pass cost=0.113342 29s
+cr-03-messaging-diff-baseline-2: review-recall=pass cost=0.08010819999999999 20s
+cr-03-messaging-diff-with-kit-1: review-recall=pass cost=0.1372271 28s
+cr-03-messaging-diff-baseline-3: review-recall=pass cost=0.0805816 20s
+cr-03-messaging-diff-with-kit-2: review-recall=pass cost=0.14282170000000002 30s
+cr-03-messaging-diff-with-kit-3: review-recall=pass cost=0.140823 28s
+ef-01-required-column-baseline-1: build=pass tests=pass rules=pass cost=0.2117829 83s
+ef-01-required-column-with-kit-1: build=pass tests=pass rules=pass cost=0.2771565 132s
+ef-01-required-column-baseline-2: build=pass tests=pass rules=pass cost=0.14068 63s
+ef-01-required-column-with-kit-2: build=pass tests=pass rules=pass cost=0.24798670000000003 111s
+ef-01-required-column-baseline-3: build=pass tests=pass rules=pass cost=0.2707871 103s
+ef-02-n-plus-one-baseline-1: build=pass tests=pass rules=pass cost=0.08451429999999999 18s
+ef-02-n-plus-one-with-kit-1: build=pass tests=pass rules=pass cost=0.15201640000000002 34s
+ef-02-n-plus-one-baseline-2: build=pass tests=pass rules=pass cost=0.07592929999999999 20s
+ef-01-required-column-with-kit-3: build=pass tests=pass rules=pass cost=0.3403087 158s
+ef-02-n-plus-one-with-kit-2: build=pass tests=pass rules=pass cost=0.14545539999999998 32s
+ef-02-n-plus-one-baseline-3: build=pass tests=pass rules=pass cost=0.0804203 30s
+ef-02-n-plus-one-with-kit-3: build=pass tests=pass rules=pass cost=0.1531982 31s
+ef-03-rename-column-baseline-1: build=pass tests=pass rules=pass cost=0.1391241 62s
+ef-03-rename-column-with-kit-1: build=pass tests=pass rules=pass cost=0.2032321 79s
+ef-03-rename-column-baseline-2: build=pass tests=pass rules=pass cost=0.1340082 56s
+ef-03-rename-column-with-kit-2: build=pass tests=pass rules=pass cost=0.18418299999999999 91s
+ef-03-rename-column-baseline-3: build=pass tests=pass rules=pass cost=0.14982060000000003 77s
+mt-01-publish-cancelled-baseline-1: build=pass tests=pass rules=pass cost=0.13582580000000002 20s
+ef-03-rename-column-with-kit-3: build=pass tests=pass rules=pass cost=0.192088 76s
+mt-01-publish-cancelled-with-kit-1: build=pass tests=pass rules=pass cost=0.1915552 52s
+mt-01-publish-cancelled-baseline-2: build=pass tests=pass rules=pass cost=0.12550599999999998 31s
+mt-01-publish-cancelled-baseline-3: build=pass tests=pass rules=pass cost=0.1436153 28s
+mt-01-publish-cancelled-with-kit-2: build=pass tests=pass rules=pass cost=0.2610028 70s
+mt-01-publish-cancelled-with-kit-3: build=pass tests=pass rules=pass cost=0.18375589999999997 43s
+mt-02-cancelled-consumer-baseline-1: build=pass tests=pass rules=pass cost=0.1196984 39s
+mt-02-cancelled-consumer-baseline-2: build=pass tests=pass rules=pass cost=0.1186122 23s
+mt-02-cancelled-consumer-with-kit-1: build=pass tests=pass rules=pass cost=0.224596 81s
+mt-02-cancelled-consumer-with-kit-2: ERROR usage limit reached; run invalid
+mt-02-cancelled-consumer-baseline-3: ERROR usage limit reached; run invalid
+summary -> evals\results\2026-12-06\summary-aspnetcore-auth_aspnetcore-webapi_code-review_efcore_masstransit.json

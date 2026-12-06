@@ -1,0 +1,54 @@
+{
+  "task": "api-02-error-shape",
+  "skill": "aspnetcore-webapi",
+  "arm": "with-kit",
+  "run": 3,
+  "model": "sonnet",
+  "code": 0,
+  "ms": 92345,
+  "result": "`POST /api/v1/orders/{id}/notes` now returns errors in the same RFC 9457 Problem Details format as the rest of the API. It builds, but I couldn't run the new tests: Docker isn't available here, so all 3 integration tests failed on the Testcontainers startup ping.\n\nThe endpoint in `OrdersEndpoints.cs` was building its own error responses by hand. I removed that code, so errors now go through the API's shared error handling.\n\n| Case | Before | Now |\n|---|---|---|\n| Empty or missing `text` | 400 with a plain string body | 400 with validation problem details (`errors` dictionary) |\n| `text` over 500 characters | 400 with `{ \"error\": \"Text too long\" }` | 400 with validation problem details |\n| Unknown order | 404 with a plain string body | 404 with Problem Details |\n| Unexpected exception | `ex.ToString()` in the body, which exposed the stack trace and internals | 500 with a generic Problem Details body (the shared exception handler already does this) |\n\n- **Validation rules:** `AddNoteRequest` now declares them with `[Required]` and `[MaxLength(500)]`.\n- **Success response:** the 200 body is a named `AddNoteResponse(Id, Note)` record, so it appears in OpenAPI. Its JSON is the same as before (`{ id, note }`).\n- **Tests:** I added three integration tests to `OrdersApiTests.cs`. They cover a valid note (200), empty and too-long text (400 problem details), and an unknown order (404 problem details).\n\nThis endpoint still only validates and returns the note; it doesn't save it. I left that as it was.\n\nI haven't committed anything.",
+  "cost": 0.23633849999999995,
+  "turns": 12,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 40610,
+    "cache_read_input_tokens": 327365,
+    "output_tokens": 4113,
+    "output_tokens_details": {
+      "thinking_tokens": 377
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 40610,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 564,
+        "cache_read_input_tokens": 54651,
+        "cache_creation_input_tokens": 987,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 987
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "stderr": "",
+  "grades": {
+    "build": true,
+    "tests": true,
+    "rules": true,
+    "rules_failures": []
+  },
+  "diff": "diff --git a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\nindex d1fcfca..b18c9f4 100644\n--- a/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n+++ b/src/ReferenceApp.Api/Endpoints/OrdersEndpoints.cs\n@@ -112,34 +112,24 @@ public static class OrdersEndpoints\n         [Range(1, 100)] int pageSize = 20) =>\n         TypedResults.Ok(await orders.ListOrdersAsync(page, pageSize, cancellationToken));\n \n-    public sealed record AddNoteRequest(string? Text);\n+    public sealed record AddNoteRequest\n+    {\n+        [Required]\n+        [MaxLength(500)]\n+        public string? Text { get; init; }\n+    }\n \n-    internal static async Task<IResult> AddNoteAsync(Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n+    public sealed record AddNoteResponse(Guid Id, string Note);\n+\n+    // Validation failures -> 400 ValidationProblemDetails (built-in validation); 404 -> ProblemDetails via\n+    // UseStatusCodePages; unexpected exceptions -> generic 500 ProblemDetails via the exception handler.\n+    internal static async Task<Results<Ok<AddNoteResponse>, NotFound>> AddNoteAsync(\n+        Guid id, AddNoteRequest request, OrderService orders, CancellationToken cancellationToken)\n     {\n-        try\n-        {\n-            if (string.IsNullOrEmpty(request.Text))\n-            {\n-                return Results.BadRequest(\"Text is required\");\n-            }\n-\n-            if (request.Text.Length > 500)\n-            {\n-                return Results.BadRequest(new { error = \"Text too long\" });\n-            }\n-\n-            var order = await orders.GetOrderAsync(id, cancellationToken);\n-            if (order is null)\n-            {\n-                return Results.NotFound(\"Order not found\");\n-            }\n-\n-            return Results.Ok(new { id, note = request.Text });\n-        }\n-        catch (Exception ex)\n-        {\n-            return Results.Problem(ex.ToString());\n-        }\n+        var order = await orders.GetOrderAsync(id, cancellationToken);\n+        return order is null\n+            ? TypedResults.NotFound()\n+            : TypedResults.Ok(new AddNoteResponse(id, request.Text!));\n     }\n \n     // <snippet:api-resource-authz-endpoint>\ndiff --git a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\nindex 30f38bc..aa2bbff 100644\n--- a/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n+++ b/tests/ReferenceApp.IntegrationTests/Api/OrdersApiTests.cs\n@@ -1,4 +1,6 @@\n using System.Net;\n+using System.Net.Http.Json;\n+using ReferenceApp.Api.Endpoints;\n using Microsoft.AspNetCore.Http;\n using Microsoft.EntityFrameworkCore;\n using ReferenceApp.Api.Auth;\n@@ -234,6 +236,52 @@ public sealed class OrdersApiTests(TestEnvironment environment) : IntegrationTes\n         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);\n     }\n \n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_ValidText_Returns200(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+        var order = await ReadAsync<OrderDto>(await PostOrderAsync(client, ValidRequest()));\n+\n+        var response = await client.PostAsJsonAsync($\"/api/v1/orders/{order.Id}/notes\", new { text = \"hello\" }, Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.OK);\n+        var body = await ReadAsync<OrdersEndpoints.AddNoteResponse>(response);\n+        body.Id.ShouldBe(order.Id);\n+        body.Note.ShouldBe(\"hello\");\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_MissingOrTooLongText_Returns400ValidationProblem(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        foreach (var text in new[] { \"\", new string('x', 501) })\n+        {\n+            var response = await client.PostAsJsonAsync($\"/api/v1/orders/{Guid.NewGuid()}/notes\", new { text }, Ct);\n+\n+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);\n+            response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n+            (await ReadAsync<HttpValidationProblemDetails>(response)).Errors.ShouldNotBeEmpty();\n+        }\n+    }\n+\n+    [Theory]\n+    [MemberData(nameof(TestEnvironment.Providers), MemberType = typeof(TestEnvironment))]\n+    public async Task AddNote_UnknownOrder_Returns404ProblemDetails(DatabaseProvider provider)\n+    {\n+        var app = await StartAsync(provider);\n+        using var client = Writer(app);\n+\n+        var response = await client.PostAsJsonAsync($\"/api/v1/orders/{Guid.NewGuid()}/notes\", new { text = \"hi\" }, Ct);\n+\n+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);\n+        response.Content.Headers.ContentType!.MediaType.ShouldBe(\"application/problem+json\");\n+    }\n+\n     private static async Task WithServiceAsync<T>(ReferenceAppFactory app, Func<T, Task> action)\n         where T : notnull\n     {\n\n"
+}
